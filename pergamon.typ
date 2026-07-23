@@ -706,7 +706,7 @@ highlight my name in a reference, I could use the following call:
     "author": (dffmt, value, reference, field, options, style) => {
       let formatted-names = value.map(d => {
         let highlighted = (d.family == "Koller")
-        let name = format-name(d, format: "{given} {family}")
+        let name = format-name-formatstr(d, format: "{given} {family}")
         if highlighted { strong(name) } else { name }
       })
 
@@ -736,7 +736,7 @@ highlight my name in a reference, I could use the following call:
             "author": (dffmt, value, reference, field, options, style) => {
               let formatted-names = value.map(d => {
                 let highlighted = (d.family == "Koller")
-                let name = format-name(d, format: "{given} {family}")
+                let name = format-name-formatstr(d, format: "{given} {family}")
                 if highlighted { strong(name) } else { name }
               })
 
@@ -1254,6 +1254,8 @@ The following functions construct style bundles and provide the
 <sec:package:utility>
 
 The following functions may be helpful in the advanced usage and customization of #bibtypst.
+You might also look at the functions that #link("https://github.com/alexanderkoller/pergamon/blob/main/lib.typ")[lib.typ] exports under `pergamon-dev`; these will potentially all be useful
+in customizing or defining styles.
 
 #let x = tidy.parse-module(read("src/bib-util.typ"), scope: scope)
 #tidy.show-module(x, style: tidy.styles.default, show-outline: false)

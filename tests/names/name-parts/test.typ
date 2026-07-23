@@ -1,23 +1,31 @@
 #import "/src/bibtypst.typ": add-bib-resource, bibliography, cite, preprocess-reference, print-bibliography, refsection
 #import "/src/bibstrings.typ": default-long-bibstring
 #import "/src/citation-styles.typ": format-citation-alphabetic, format-citation-authoryear
-#import "/src/names.typ": family-names, format-name, labelalpha-name
+#import "/src/names.typ": family-names, format-name, labelalpha-name, parse-name-format
 #import "/src/printfield.typ": print-name
 #import "/src/reference-styles.typ": format-reference
 
+
+#let name-format-default = "{given} {prefix} {family} {suffix}"
+
+#let format-name-formatstr(name-parts-dict, name-type: "author", format: name-format-default) = {
+  let parsed-format = parse-name-format(format)
+  format-name(name-parts-dict, name-type, parsed-format)
+}
+
 #assert.eq(
   "Arnold van Gennep",
-  format-name((given: "Arnold", prefix: "van", family: "Gennep", suffix: "")),
+  format-name-formatstr((given: "Arnold", prefix: "van", family: "Gennep", suffix: "")),
 )
 
 #assert.eq(
   "Doe",
-  format-name((given: "", prefix: "", family: "Doe", suffix: "")),
+  format-name-formatstr((given: "", prefix: "", family: "Doe", suffix: "")),
 )
 
 #assert.eq(
   "JPS d Rousse",
-  format-name(
+  format-name-formatstr(
     (
       given: "Jean Pierre Simon",
       prefix: "de la",
@@ -32,7 +40,7 @@
 
 #assert.eq(
   "Jean Pierre Simon de la Rousse",
-  format-name(
+  format-name-formatstr(
     (
       given: "Jean Pierre Simon",
       prefix: "de la",
@@ -42,6 +50,20 @@
       prefix-initials: "d",
     ),
     format: "{given} {prefix} {family} {suffix}",
+  ),
+)
+
+#let parsed-name-format = parse-name-format((
+  author: "{family}, {given}",
+  editor: "{given} {family}",
+))
+
+#assert.eq(
+  "Gennep, Arnold",
+  format-name(
+    (given: "Arnold", prefix: "van", family: "Gennep", suffix: ""),
+    "author",
+    parsed-name-format,
   ),
 )
 

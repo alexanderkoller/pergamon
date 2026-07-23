@@ -3,7 +3,7 @@
 #import "src/reference-styles.typ": format-reference
 #import "src/citation-styles.typ": format-citation-authoryear, format-citation-alphabetic, format-citation-numeric
 #import "src/style-bundles.typ": alphabetic-style, authoryear-style, numeric-style
-#import "src/names.typ": family-names, format-name
+#import "src/names.typ": family-names, format-name, format-name-formatstr, parse-name-format
 #import "src/dates.typ": default-format-date, default-format-date-range, default-format-datetime, default-format-calendar-date, default-format-date-uncertain, default-format-date-approximate, default-format-date-era
 #import "src/bib-util.typ": fd, ifdef, nn, concatenate-names
 #import "src/content-to-string.typ": content-to-string
@@ -27,7 +27,7 @@
     default-format-date-era: default-format-date-era,
     authorstrg: authorstrg,
     language: language,
-    date-with-extradate: date-with-extradate, 
+    date-with-extradate: date-with-extradate,
     author: author,
     author-editor: author-editor,
     editor: editor,
@@ -85,5 +85,9 @@
     driver-unpublished: driver-unpublished,
     driver-dataset: driver-dataset,
     ifen: ifen,
+    family-names: family-names,
+    format-name: format-name,
+    format-name-formatstr: format-name-formatstr,
+    parse-name-format: parse-name-format
   )
 }
