@@ -86,7 +86,7 @@
 )
 
 #let print-options = (
-  name-format: "{given} {prefix} {family} {suffix}",
+  name-format: parse-name-format("{given} {prefix} {family} {suffix}"),
   bibstring: default-long-bibstring,
   list-middle-delim: ", ",
   list-end-delim-two: " and ",

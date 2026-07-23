@@ -76,22 +76,18 @@
 }
 
 // Prints a list of author names. Names are formatted and concatenated
-// as specified in the options. `name-parts-array` is an array of name-parts dictionaries.
+// as specified in the options.
+// `name-parts-array` is an array of name-parts dictionaries.
 // "name-type" is the Bibtex field name, e.g. "author" or "editor".
+// The function assumes that `options` has an entry `name-format`, and that it contains
+// a parsed name-format dictionary as returned by `parse-name-format`.
 #let print-name(name-parts-array, name-type, options) = {
   let andothers = name-parts-array.len() > 0 and is-andothers-name(name-parts-array.last())
   if andothers {
     name-parts-array = name-parts-array.slice(0, name-parts-array.len() - 1)
   }
 
-  // TODO this is terrible code
-  let name-format = if type(options.name-format) == dictionary and "*" in options.name-format {
-    options.name-format
-  } else {
-    parse-name-format(options.name-format)
-  }
-
-  let names = name-parts-array.map(d => format-name(d, name-type, name-format))
+  let names = name-parts-array.map(d => format-name(d, name-type, options.name-format))
   concatenate-names(names, options: options, minnames: options.minnames, maxnames: options.maxnames, andothers: andothers)
 }
 
