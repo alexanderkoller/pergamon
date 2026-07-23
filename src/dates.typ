@@ -3,13 +3,10 @@
   "july", "august", "september", "october", "november", "december"
 )
 
-/// Moves Citegeist's parsed dates into the reference's `fields` dictionary.
-///
-/// Each date field `X` is stored as `parsed-X`, alongside parsed name fields.
-/// References that already use the normalized representation are returned
-/// unchanged.
-///
-/// -> dictionary
+// Moves Citegeist's parsed dates into the reference's `fields` dictionary.
+// Each date field `X` is stored as `parsed-X`, alongside parsed name fields.
+//
+// -> dictionary
 #let preprocess-reference-dates(reference) = {
   let parsed-dates = reference.at("parsed_dates", default: none)
   if parsed-dates != none {
@@ -22,13 +19,13 @@
   reference
 }
 
-/// Looks up a parsed date on a reference, respecting field suppression.
-///
-/// The `field` argument is the raw BibLaTeX field name, such as `date` or
-/// `origdate`. The corresponding parsed value is read from `parsed-X` in the
-/// reference's `fields` dictionary.
-///
-/// -> dictionary | none
+// Looks up a parsed date on a reference, respecting field suppression.
+//
+// The `field` argument is the raw BibLaTeX field name, such as `date` or
+// `origdate`. The corresponding parsed value is read from `parsed-X` in the
+// reference's `fields` dictionary.
+//
+// -> dictionary | none
 #let get-date(reference, field, options: (:)) = {
   let field = lower(field)
   if field in options.at("suppressed-fields", default: ()) {
@@ -101,8 +98,11 @@
 // Formats a numeric year in signed four-digit ISO-style form.
 #let format-signed-year(year) = {
   let sign = if year < 0 { "-" } else { "" }
-  let abs-year = calc.abs(year)
-  sign + str(abs-year).pad(4, fill: "0")
+  let digits = str(calc.abs(year))
+  while digits.len() < 4 {
+    digits = "0" + digits
+  }
+  sign + digits
 }
 
 // Formats a year for human-readable output, converting years before 1 CE to BCE.
