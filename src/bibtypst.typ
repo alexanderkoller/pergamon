@@ -3,7 +3,7 @@
 #import "@local/citegeist:0.4.0": load-bibliography
 #import "bib-util.typ": collect-deduplicate, fd, expand-parent-references
 #import "names.typ": parse-reference-names
-#import "dates.typ": get-date, date-year, date-sort-key
+#import "dates.typ": get-date, date-year, date-sort-key, preprocess-reference-dates
 
 #let REFSECTION-END-MARKER = "refsection-end"
 
@@ -803,6 +803,7 @@
 
 #let preprocess-reference(reference, name-fields, labelname-fields, labeltitle-fields: ("shorttitle", "title", "maintitle"), use-prefix-in-sorting: false) = {
   let ref = parse-reference-names(reference, name-fields, use-prefix-in-sorting: use-prefix-in-sorting)
+  ref = preprocess-reference-dates(ref)
 
   ref = populate-labelname(ref, labelname-fields)
   ref = populate-labeltitle(ref, labeltitle-fields)

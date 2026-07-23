@@ -963,11 +963,11 @@ For example, the code below includes the `origdate` if it is defined and renders
 #zebraw(lang: false,
 ```typ
 #let year(reference, field) = {
-  str(reference.parsed_dates.at(field).start.year)
+  str(reference.fields.at("parsed-" + field).start.year)
 }
 
 #let orig-and-pub-date(date, reference, field-name, options) = {
-  if field-name == "date" and "origdate" in reference.parsed_dates {
+  if field-name == "date" and "parsed-origdate" in reference.fields {
     year(reference, "origdate") + "/" + year(reference, "date")
   } else {
     default-format-date(date, reference, field-name, options)
@@ -1079,11 +1079,14 @@ is the publication date of the reference. #pergamon uses the parsed date informa
 that #link("https://typst.app/universe/package/citegeist/")[citegeist] exposes from
 the Typst #link("https://github.com/typst/biblatex")[biblatex] crate, which parses #biblatex date fields almost perfectly.
 
-Parsed dates are available in the #link(<sec:reference>)[reference dictionary] under
-`reference.parsed_dates` (see @fig:reference-dict). The standard keys are `date`, `eventdate`, `origdate`, and
-`urldate`, when these fields are defined by the bibliography data. The original raw
-fields remain available under `reference.fields`, but reference and citation styles
-should use `reference.parsed_dates` for date-sensitive behavior.
+#llm-content[
+Parsed dates are available in the `fields` part of the
+#link(<sec:reference>)[reference dictionary] (see @fig:reference-dict), alongside
+parsed names. The standard keys are `parsed-date`, `parsed-eventdate`,
+`parsed-origdate`, and `parsed-urldate`, when the corresponding fields are
+defined by the bibliography data. The original raw fields remain available
+without the `parsed-` prefix.
+]
 
 A parsed date contains a `kind` field (`"at"`, `"before"`, `"after"`, or `"between"`),
 boolean `uncertain` and `approximate` markers, and `start` and/or `end` datetime
@@ -1148,14 +1151,17 @@ dictionary and adds some fields of its own.
 
 - The `label` and `label-repr` fields store the output of the `label-generator` call.
 
-- The `parsed-X` fields contain parsed name information. For instance, `parsed-author` represents the outcome of
-  parsing the names in the `author` field. It consists of an array of _name-part dictionaries_, which map the keys
-  `given` and `family` (aka "first" and "last" names) to the parts of that author's name.
+#llm-content[
+- The `parsed-X` fields contain parsed name or date information. For instance,
+  `parsed-author` represents the outcome of parsing the names in the `author`
+  field. It consists of an array of _name-part dictionaries_, which map the keys
+  `given` and `family` (aka "first" and "last" names) to the parts of that
+  author's name. `parsed-date` contains the canonical parsed representation of
+  the publication date.
+]
 
 - The `sortstr-author` field concatenates the author names, family-name first. It is used when sorting references
   in a bibliography using the `n` identifier.
-
-- The `parsed_dates` dictionary comes from Citegeist and contains canonical parsed date information.
 
 The preprocessing happens relatively early, so the code in a reference or citation style can rely on the presence
 of these fields in the reference dictionary.
@@ -1167,15 +1173,13 @@ zebraw(lang: false,
 (
   entry_type: "inproceedings",
   entry_key: "bender20:_climb_nlu",
-  parsed_dates: (
-    date: (
+  fields: (
+    parsed-date: (
       kind: "at",
       uncertain: false,
       approximate: false,
       start: (year: 2020),
     ),
-  ),
-  fields: (
     author: "Emily M. Bender and Alexander Koller",
     award: "Best theme paper",
     booktitle: "Proceedings of the 58th Annual Meeting of the Association

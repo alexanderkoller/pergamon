@@ -3,22 +3,38 @@
   "july", "august", "september", "october", "november", "december"
 )
 
-// Returns the canonical parsed-date field name for date-like bibliography fields.
-#let date-field-name(field) = {
-  let field = lower(field)
-  if field in ("date", "eventdate", "origdate", "urldate") {
-    field
-  } else {
-    none
+/// Moves Citegeist's parsed dates into the reference's `fields` dictionary.
+///
+/// Each date field `X` is stored as `parsed-X`, alongside parsed name fields.
+/// References that already use the normalized representation are returned
+/// unchanged.
+///
+/// -> dictionary
+#let preprocess-reference-dates(reference) = {
+  let parsed-dates = reference.at("parsed_dates", default: none)
+  if parsed-dates != none {
+    for (field, date) in parsed-dates {
+      reference.fields.insert("parsed-" + field, date)
+    }
+    reference.remove("parsed_dates")
   }
+
+  reference
 }
 
-// Looks up a parsed date on a reference, respecting field suppression.
+/// Looks up a parsed date on a reference, respecting field suppression.
+///
+/// The `field` argument is the raw BibLaTeX field name, such as `date` or
+/// `origdate`. The corresponding parsed value is read from `parsed-X` in the
+/// reference's `fields` dictionary.
+///
+/// -> dictionary | none
 #let get-date(reference, field, options: (:)) = {
+  let field = lower(field)
   if field in options.at("suppressed-fields", default: ()) {
     none
   } else {
-    reference.at("parsed_dates", default: (:)).at(field, default: none)
+    reference.fields.at("parsed-" + field, default: none)
   }
 }
 
@@ -253,9 +269,4 @@
   }
 
   rendered
-}
-
-// Dispatches a parsed date field through the active public date formatter.
-#let format-date-field(date, reference, field, options) = {
-  options.at("format-date")(date, reference, field, options)
 }

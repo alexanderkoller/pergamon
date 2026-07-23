@@ -74,9 +74,21 @@
   let ref = key => preprocess-reference(refs.at(key), ("author",), ("author",))
 
   let year-only = ref("year-only")
-  assert.eq(2024, year-only.parsed_dates.date.start.year)
-  assert(not "parsed-date" in year-only.fields)
+  assert.eq(2024, year-only.fields.parsed-date.start.year)
+  assert("parsed-date" in year-only.fields)
+  assert(not "parsed_dates" in year-only)
   assert.eq("2024", printfield(year-only, "date", options))
+  assert.eq("2024", printfield(year-only, "parsed-date", options))
+  assert.eq(none, printfield(year-only, "date", options + (suppressed-fields: (date: 1,))))
+
+  let canonical-field-options = options + (
+    field-formatters: default-field-formats + (
+      "parsed-date": (value, reference, field, options, style) => {
+        field + ":" + str(value.start.year)
+      },
+    ),
+  )
+  assert.eq("parsed-date:2024", printfield(year-only, "date", canonical-field-options))
 
   assert.eq("March 2024", printfield(ref("year-month"), "date", options))
   assert.eq("14 March 2024", printfield(ref("full-date"), "date", options))

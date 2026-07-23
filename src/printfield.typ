@@ -3,7 +3,7 @@
 #import "templating.typ": *
 #import "names.typ": format-name, is-andothers-name, parse-name-format
 #import "bib-util.typ": is-integer
-#import "dates.typ": format-date-field, is-year-defined
+#import "dates.typ": is-year-defined
 
 #let make-eprint-url(eprint, eprint-type) = {
   if eprint-type == none {
@@ -90,17 +90,6 @@
   let names = name-parts-array.map(d => format-name(d, name-type, options.name-format))
   concatenate-names(names, options: options, minnames: options.minnames, maxnames: options.maxnames, andothers: andothers)
 }
-
-#let parsed-date-value(reference, field) = {
-  reference.parsed_dates.at(field, default: none)
-}
-
-#let date-fields = (
-  "date": true,
-  "eventdate": true,
-  "origdate": true,
-  "urldate": true,
-)
 
 #let default-field-formats = (
   // Used in the bibliography and bibliography lists
@@ -191,13 +180,13 @@
     [URL: #link(value, value)]
   },
 
-  "urldate": (value, reference, field, options, style) => {
-    let date = parsed-date-value(reference, "urldate")
-    if date == none {
-      none
-    } else {
-      spaces(options.bibstring.urlseen, format-date-field(date, reference, "urldate", options))
-    }
+  "urldate": "parsed-urldate",
+
+  "parsed-urldate": (value, reference, field, options, style) => {
+    spaces(
+      options.bibstring.urlseen,
+      (options.format-date)(value, reference, "urldate", options),
+    )
   },
 
   "version": (value, reference, field, options, style) => {
@@ -208,19 +197,22 @@
     spaces(value, options.bibstring.volumes)
   },
 
-  "date": (value, reference, field, options, style) => {
-    let date = parsed-date-value(reference, "date")
-    if date == none { none } else { format-date-field(date, reference, "date", options) }
+  "date": "parsed-date",
+
+  "parsed-date": (value, reference, field, options, style) => {
+    (options.format-date)(value, reference, "date", options)
   },
 
-  "eventdate": (value, reference, field, options, style) => {
-    let date = parsed-date-value(reference, "eventdate")
-    if date == none { none } else { format-date-field(date, reference, "eventdate", options) }
+  "eventdate": "parsed-eventdate",
+
+  "parsed-eventdate": (value, reference, field, options, style) => {
+    (options.format-date)(value, reference, "eventdate", options)
   },
 
-  "origdate": (value, reference, field, options, style) => {
-    let date = parsed-date-value(reference, "origdate")
-    if date == none { none } else { format-date-field(date, reference, "origdate", options) }
+  "origdate": "parsed-origdate",
+
+  "parsed-origdate": (value, reference, field, options, style) => {
+    (options.format-date)(value, reference, "origdate", options)
   },
 
   "extradate": (value, reference, field, options, style) => {
@@ -282,42 +274,63 @@
   */
 )
 
-#let printfield(reference, field, options, style: none) = {
-  let field-formats = options.at("field-formatters")
+/// Formats one field of a preprocessed reference.
+///
+/// Field aliases are resolved before the value is read. For example, `author`
+/// resolves to `parsed-author`, and `date` resolves to `parsed-date`. The
+/// canonical formatter therefore receives the canonical field name and value.
+///
+/// Returns `none` when the requested field is suppressed or its canonical value
+/// is absent.
+///
+/// -> any | none
+#let printfield(
+  /// A preprocessed reference dictionary.
+  /// -> dictionary
+  reference,
+
+  /// The raw or canonical field name to format.
+  /// -> str
+  field,
+
+  /// Formatting options, including `field-formatters` and `suppressed-fields`.
+  /// -> dictionary
+  options,
+
+  /// Optional style information forwarded to the field formatter.
+  /// -> any
+  style: none,
+) = {
   field = lower(field)
-  let value = fd(reference, field, options)
 
   // short-circuit on suppressed fields
   if field in options.at("suppressed-fields", default: ()) {
     return none
   }
 
-  // none values count as none, except for date fields, which have
-  // a separate lookup path
-  else if value == none and not field in date-fields {
+  let field-formats = options.at("field-formatters")
+  let format = field-formats.at(field, default: none)
+
+  // resolve format aliases, e.g. "editor" to "parsed-editor"
+  while type(format) == str {
+    field = format
+    format = field-formats.at(field)
+  }
+
+  let value = fd(reference, field, options)
+  if value == none {
     return none
   }
 
-  else {
-    let format = field-formats.at(field, default: none)
+  // format != none means we actually found a formatting function
+  if format != none {
+    value = format(value, reference, field, options, style)
+  }
 
-    // resolve format aliases, e.g. "editor" to "parsed-editor"
-    while type(format) == str {
-      field = format
-      format = field-formats.at(field)
-      value = fd(reference, field, options)
-    }
-
-    // format != none means we actually found a formatting function
-    if format != none {
-      value = format(value, reference, field, options, style)
-    }
-
-    // run through eval if requested
-    if options.eval-mode != none and type(value) == str {
-      eval(value, mode: options.eval-mode, scope: options.eval-scope)
-    } else {
-      value
-    }
+  // run through eval if requested
+  if options.eval-mode != none and type(value) == str {
+    eval(value, mode: options.eval-mode, scope: options.eval-scope)
+  } else {
+    value
   }
 }

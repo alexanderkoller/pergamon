@@ -17,7 +17,7 @@
 ```.text
 
 #let year-of(reference, field) = {
-  let date = reference.parsed_dates.at(field, default: none)
+  let date = reference.fields.at("parsed-" + field, default: none)
   if date != none and date.start != none {
     str(date.start.year)
   } else {

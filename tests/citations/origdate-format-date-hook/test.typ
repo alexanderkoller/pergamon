@@ -15,11 +15,11 @@
 ```.text
 
 #let year(reference, field) = {
-  str(reference.parsed_dates.at(field).start.year)
+  str(reference.fields.at("parsed-" + field).start.year)
 }
 
 #let orig-and-pub-date(date, reference, field-name, options) = {
-  if field-name == "date" and "origdate" in reference.parsed_dates {
+  if field-name == "date" and "parsed-origdate" in reference.fields {
     year(reference, "origdate") + "/" + year(reference, "date")
   } else {
     default-format-date(date, reference, field-name, options)
