@@ -2,7 +2,7 @@
 
 #import "bibstrings.typ": default-long-bibstring, default-short-bibstring
 #import "bib-util.typ": fd, ifdef, type-aliases, nn, concatenate-names
-#import "names.typ": labelalpha-name
+#import "names.typ": is-andothers-name, labelalpha-name
 #import "dates.typ": get-date, date-year, default-format-date
 #import "templating.typ": fjoin
 
@@ -187,18 +187,26 @@
     let labelnames = fd(reference, "labelname", (:))
     let labeltitle = fd(reference, "labeltitle", (:))
 
+    // check for "and others", so we can enforce "+"
+    let andothers = labelnames != none and labelnames.len() > 0 and is-andothers-name(labelnames.last())
+    if andothers {
+      labelnames = labelnames.slice(0, labelnames.len() - 1)
+    }
+
     let abbreviation = if shorthand != none {
       shorthand
     } else if label != none {
       label
+    } else if labelnames != none and labelnames.len() == 0 and andothers {
+      labelalphaothers
     } else if labelnames != none and labelnames.len() == 1 {
-      labelalpha-name(labelnames.at(0), family-width: labelalpha)
+      labelalpha-name(labelnames.at(0), family-width: labelalpha) + if andothers { labelalphaothers } else { "" }
     } else if labelnames != none {
       let labelalpha-names = labelnames.map(name => labelalpha-name(name, family-width: 1))
       if labelalpha-names.len() > maxalphanames {
         labelalpha-names.slice(0, minalphanames).join("") + labelalphaothers
       } else {
-        labelalpha-names.join("")
+        labelalpha-names.join("") + if andothers { labelalphaothers } else { "" }
       }
     } else if labeltitle != none {
       title-abbreviation(labeltitle)
@@ -447,8 +455,12 @@
     if labelname == none {
       none
     } else {
+      let andothers = labelname.len() > 0 and is-andothers-name(labelname.last())
+      if andothers {
+        labelname = labelname.slice(0, labelname.len() - 1)
+      }
       let names = labelname.map(label-name)
-      concatenate-names(names, options: options, minnames: options.minnames, maxnames: options.maxnames)
+      concatenate-names(names, options: options, minnames: options.minnames, maxnames: options.maxnames, andothers: andothers)
     }
   }
 

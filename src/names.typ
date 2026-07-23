@@ -159,9 +159,6 @@
   parsed
 }
 
-#let parsed-name-format-for(format, name-type) = {
-  format.at(name-type, default: format.at("*"))
-}
 
 #let render-name-format(format, name-parts-dict) = {
   let buffer = ()
@@ -258,7 +255,10 @@
   /// -> dictionary
   parsed-format,
 ) = {
-  render-name-format(parsed-name-format-for(parsed-format, name-type), name-parts-dict)
+  render-name-format(
+    parsed-format.at(name-type, default: parsed-format.at("*")),
+    name-parts-dict
+  )
 }
 
 // Formats a name directly from a name-format string or string dictionary.

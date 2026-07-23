@@ -74,6 +74,7 @@
   labelnamefield = {editor},
   labeltitlefield = {titleaddon}
 }
+
 ```.text
 
 #add-bib-resource(bib)
@@ -114,7 +115,6 @@
   assert.eq(("Computers and Graphics", "2011", none), ay-label("jcg"))
   assert.eq(("KpV", "1788", none), ay-label("kant-kpv"))
   assert.eq(("Doe", "2024", none), ay-label("named-label"))
-
   let by-key(entries, key) = entries.find(entry => entry.entry_key == key)
   let deduped = label-sort-deduplicate(
     ("same-title-a", "same-title-b").map(ref),
@@ -144,7 +144,6 @@
   assert.eq(("Com11", "Com11"), (alpha.label-generator)(0, ref("jcg")))
   assert.eq(("KpV", "KpV"), (alpha.label-generator)(0, ref("kant-kpv")))
   assert.eq(("DX24", "DX24"), (alpha.label-generator)(0, ref("named-label")))
-
   let numeric = format-citation-numeric()
   assert.eq((kind: "shorthand", value: "KpV"), (numeric.label-generator)(0, ref("kant-kpv")).first())
   assert.eq((kind: "number", index: 1, format-string: "{}"), (numeric.label-generator)(0, ref("cms")).first())
