@@ -752,6 +752,32 @@
   ref
 }
 
+#let default-name-fields = (
+  "afterword",
+  "annotator",
+  "author",
+  "bookauthor",
+  "commentator",
+  "editor",
+  "editora",
+  "editorb",
+  "editorc",
+  "foreword",
+  "holder",
+  "introduction",
+  "shortauthor",
+  "shorteditor",
+  "sortname",
+  "translator",
+)
+
+#let default-labelname-fields = (
+  "shortauthor",
+  "author",
+  "shorteditor",
+  "editor",
+  "translator",
+)
 
 /// Prints the bibliography for the @refsection in which it is contained.
 /// This function cannot be used outside of a refsection.
@@ -916,22 +942,7 @@
     /// gets to typeset the reference itself.
     ///
     /// -> array
-    name-fields: ("afterword",
-        "annotator",
-        "author",
-        "bookauthor",
-        "commentator",
-        "editor",
-        "editora",
-        "editorb",
-        "editorc",
-        "foreword",
-        "holder",
-        "introduction",
-        "shortauthor",
-        "shorteditor",
-        "sortname",
-        "translator"),
+    name-fields: default-name-fields,
 
     /// #bibtex fields that will be considered when determining the entry's labelname.
     /// The labelname is the field that will be used when generating the labels for
@@ -949,13 +960,7 @@
     /// #pergamon assumes that the labelname field contains a list of names.
     ///
     /// -> array
-    labelname-fields: (
-      "shortauthor",
-      "author",
-      "shorteditor",
-      "editor",
-      "translator"
-    ),
+    labelname-fields: default-labelname-fields,
 
     /// Starts the numbering of entries in this bibliography after the number
     /// specified in this argument. Let's say you typeset two bibliographies in
@@ -1120,4 +1125,31 @@
   } else {
     []
   }
+}
+
+/// Typesets a single bibliography entry by #key, using the given
+/// #format-reference, outside of a call to @print-bibliography
+#let citefull(
+  /// The reference style, as passed to @print-bibliography.
+  /// -> function
+  format-reference,
+
+  /// The key of the #bibtex entry to typeset.
+  /// -> str
+  key,
+) = context {
+  // Combine the local bibliography for this refsection with the global
+  // bibliography; in case of duplicate keys the local one wins (mirrors #cite).
+  let local-bibs = local-bibliographies.get()
+  let current-local-bib = if local-bibs.len() == 0 { (:) } else { local-bibs.last() }
+  let current-bib = bibliography.get() + current-local-bib
+  let reference = current-bib.at(key)
+
+  let fullref = preprocess-reference(reference, default-name-fields, default-labelname-fields)
+  // Placeholder label so that the numeric reference-label (which destructures
+  // `reference.label` as an `(index, format-string)` tuple) can render.
+  fullref.insert("label", (1, "{}"))
+
+  let result = format-reference(0, fullref)
+  if result.len() > 1 { result.at(1) } else { result.at(0) }
 }
