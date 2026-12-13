@@ -1,0 +1,411 @@
+@font-face {
+  font-family: Libertinus;
+  src: url(../fonts/LibertinusSerif-Regular.otf);
+}
+:root {
+  --ink: #1d3335;
+  --teal: #086760;
+  --rule: #d8e1db;
+  --muted: #546f6c;
+  --pale: #e4efea;
+  --rust: #a44624;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 15px/1.5 system-ui;
+  background: #f5f7f4;
+}
+.wrap {
+  max-width: 1220px;
+  margin: auto;
+  padding: 0 36px;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--rule);
+}
+header .wrap,
+.brand,
+.top,
+.actions,
+nav,
+.row,
+summary,
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header .wrap {
+  height: 70px;
+  gap: 26px;
+  font-size: 14px;
+}
+.brand {
+  font: 29px Libertinus;
+  margin-right: auto;
+}
+a,
+button {
+  color: var(--teal);
+  cursor: pointer;
+  text-decoration: none;
+}
+header a {
+  color: var(--ink);
+}
+button {
+  border: none;
+  background: none;
+  padding: 6px 0;
+  font: inherit;
+  font-weight: 500;
+}
+a:hover,
+button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.top,
+.row {
+  justify-content: space-between;
+}
+.top {
+  margin: 30px 0 24px;
+}
+.customize {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.customize a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+h1 {
+  font: 46px/1 Libertinus;
+  margin: 0;
+}
+h2 {
+  font: 26px Libertinus;
+  margin: 0;
+}
+.primary,
+#share {
+  background: var(--teal);
+  border-radius: 7px;
+  padding: 10px 17px;
+  color: white;
+  font-weight: 550;
+  border: 1px solid var(--teal);
+}
+.primary:hover {
+  background: #154c47;
+  text-decoration: none;
+}
+#share {
+  color: var(--teal);
+  background: none;
+  border-color: #acc4be;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 335px minmax(0, 1fr);
+  gap: 52px;
+  align-items: start;
+}
+aside,
+section {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+aside {
+  padding: 0 5px 16px;
+}
+aside .row label,
+summary {
+  font-weight: 620;
+}
+aside button,
+.note,
+footer {
+  font-size: 14px;
+}
+input,
+select,
+textarea,
+dialog {
+  font: inherit;
+  border: 1px solid #becfc8;
+  border-radius: 6px;
+  color: inherit;
+  background: white;
+  padding: 8px;
+  min-width: 0;
+}
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+select,
+summary,
+input[type='checkbox'] {
+  cursor: pointer;
+}
+#family,
+#search {
+  width: 100%;
+  margin: 7px 0 5px;
+  padding: 10px 12px;
+}
+#search {
+  background: transparent;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+details {
+  border-top: 1px solid var(--rule);
+}
+details[open] {
+  padding-bottom: 10px;
+}
+summary {
+  padding: 15px 0;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:after {
+  content: '+';
+  margin-left: auto;
+  color: var(--teal);
+  font: 21px/1 system-ui;
+}
+details[open] summary:after {
+  content: '−';
+}
+summary span {
+  border-radius: 15px;
+  background: var(--pale);
+  color: var(--teal);
+  font-size: 12px;
+  padding: 1px 8px;
+}
+summary span:empty {
+  display: none;
+}
+.setting {
+  font-size: 14px;
+  min-height: 40px;
+  gap: 6px;
+  margin: 3px 0;
+}
+.setting label {
+  flex: 1;
+}
+.setting button {
+  font-size: 13px;
+  width: 19px;
+  color: var(--muted);
+}
+.setting select,
+.setting input {
+  max-width: 48%;
+  padding: 6px;
+}
+.setting input[type='text'] {
+  width: 105px;
+  font: 14px monospace;
+}
+.setting input[type='number'] {
+  width: 76px;
+}
+.setting input[type='checkbox'] {
+  accent-color: var(--teal);
+  width: 18px;
+  height: 18px;
+  margin: 0 2px;
+}
+.changed label,
+.changed button {
+  color: var(--teal);
+  font-weight: 600;
+}
+.help {
+  background: var(--pale);
+  font-size: 13px;
+  padding: 12px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  gap: 22px;
+  background: #f5f7f4;
+  padding: 0 0 12px;
+}
+nav button {
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+nav [aria-pressed='true'] {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+output {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sheet {
+  background: white;
+  border: 1px solid var(--rule);
+  box-shadow: 0 4px 14px #1d333509;
+  padding: 5%;
+  min-height: 250px;
+  border-radius: 6px;
+}
+#preview {
+  width: 100%;
+  vertical-align: middle;
+}
+.note,
+footer {
+  color: var(--muted);
+  padding: 10px 0 24px;
+}
+pre,
+textarea {
+  overflow: auto;
+  padding: 16px;
+  background: #f2f6f3;
+  font:
+    14px/1.6 ui-monospace,
+    monospace;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+textarea {
+  margin: 16px 0;
+  width: 100%;
+  height: 280px;
+}
+#error {
+  background: #fff0e8;
+  color: #843817;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+dialog input {
+  width: 100%;
+}
+footer {
+  margin-top: 32px;
+  border-top: 1px solid var(--rule);
+}
+@media (max-width: 950px) {
+  .layout {
+    gap: 20px;
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+  .wrap {
+    padding: 0 16px;
+  }
+  nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 760px) {
+  header a:not(.brand) {
+    display: none;
+  }
+  .brand {
+    font-size: 25px;
+    gap: 6px;
+  }
+  .brand img {
+    width: 38px;
+  }
+  .layout {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  section,
+  aside {
+    width: 100%;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  section {
+    order: -1;
+    position: sticky;
+    top: 0;
+    max-height: 48dvh;
+    overflow: auto;
+    background: #f5f7f4;
+    z-index: 2;
+    border-bottom: 1px solid var(--rule);
+  }
+  section:has(#paper[hidden]) {
+    position: static;
+    max-height: none;
+  }
+  .top {
+    margin: 20px 0;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  h1 {
+    font-size: 36px;
+  }
+  .sheet {
+    padding: 3%;
+  }
+  nav {
+    font-size: 14px;
+    gap: 14px;
+  }
+  output {
+    font-size: 12px;
+  }
+  .note {
+    padding: 4px 0;
+  }
+  .setting {
+    min-height: 44px;
+  }
+  .actions {
+    font-size: 14px;
+  }
+  #file {
+    width: 100%;
+  }
+}
+.setting input[type='text']:not(:focus) {
+  color: var(--teal);
+}
+aside small {
+  display: block;
+  color: var(--muted);
+  margin: -8px 0 14px;
+}

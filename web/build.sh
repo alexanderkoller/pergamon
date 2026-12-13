@@ -12,7 +12,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 # Keep the release's manual, examples and API sources isolated from development.
-git archive "$tag" pergamon.typ typst.toml lib.typ src bibs "docs/pergamon-$release.pdf" > "$tmp/release.tar"
+git archive "$tag" pergamon.typ typst.toml LICENSE lib.typ src bibs "docs/pergamon-$release.pdf" > "$tmp/release.tar"
 tar -xf "$tmp/release.tar" -C "$tmp"
 mkdir -p "$tmp/web"
 cp web/index.typ web/manual.typ web/release.txt "$tmp/web/"
@@ -33,3 +33,6 @@ typst compile --root . --features html --input edition=dev web/index.typ web/dis
 typst compile --input edition=dev pergamon.typ web/dist/dev/pergamon.pdf
 cp web/manual.css web/manual.js web/library.svg web/dist/
 cp web/fonts/*.otf web/fonts/OFL.txt web/dist/fonts/
+
+python3 web/builder/build.py "$tmp" web/dist/builder
+python3 web/builder/build.py . web/dist/dev/builder

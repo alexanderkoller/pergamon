@@ -1,0 +1,12 @@
+{
+  "name": "pergamon-builder",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@myriaddreamin/typst-ts-renderer": "^0.7.0",
+    "@myriaddreamin/typst-ts-web-compiler": "^0.7.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

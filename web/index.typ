@@ -36,6 +36,7 @@
       ]
     ]
     #el("a", attrs: (href: "#introduction"))[Guide]
+    #el("a", attrs: (href: "builder/"))[Style builder]
     #el("a", attrs: (href: "#detailed-documentation"))[API reference]
     #el("a", attrs: (href: "pergamon.pdf"))[PDF ↗]
     #el("a", attrs: (href: pkg.repository))[GitHub ↗]

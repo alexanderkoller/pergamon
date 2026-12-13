@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Style builder · Pergamon</title>
+  <link rel="icon" href="$assets/library.svg" />
+  <link rel="stylesheet" href="$assets/builder-assets/style.css" />
+  <header>
+    <div class="wrap">
+      <a class="brand" href="../"><img alt="" width="50" src="$assets/library.svg" />Pergamon</a>
+      <a href="../">Manual</a><a href="../#detailed-documentation">API reference</a>
+      <select id="edition" aria-label="Package edition"></select>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="top">
+      <div>
+        <h1>Style builder</h1>
+        <p class="customize">
+          You can customize Pergamon further in Typst.
+          <a href="../#customizing-the-reference-style">See the manual</a>.
+        </p>
+      </div>
+      <div class="actions">
+        <button id="share">Copy link</button>
+        <a class="primary" id="download" download="my-style.typ">Download .typ ↓</a>
+      </div>
+    </div>
+    <div class="layout">
+      <aside>
+        <div class="row">
+          <label for="family">Base style</label><button id="reset">Reset all</button>
+        </div>
+        <select id="family">
+          <option value="authoryear">Author–year</option>
+          <option value="numeric">Numeric</option>
+          <option value="alphabetic">Alphabetic</option>
+        </select>
+        <input id="search" type="search" placeholder="Find a setting…" aria-label="Find a setting" />
+        <small>Dots in separator fields show spaces.</small>
+        <div id="groups"></div>
+        <p id="empty" hidden>No matching settings in this style.</p>
+      </aside>
+      <section>
+        <nav aria-label="View">
+          <button data-panel="paper" aria-pressed="true">Preview</button>
+          <button data-panel="code" aria-pressed="false">Typst code</button>
+          <button data-panel="data" aria-pressed="false">BibTeX</button>
+          <output aria-live="polite">Loading Typst…</output>
+        </nav>
+        <div id="error" role="alert" hidden></div>
+        <div class="sheet" id="paper">
+          <img id="preview" alt="Typeset citations and bibliography" hidden />
+        </div>
+        <div class="sheet" id="code" hidden>
+          <div class="row">
+            <h2>my-style.typ</h2>
+            <button id="copy">Copy code</button>
+          </div>
+          <pre id="source"></pre>
+          <h2>Use in your document</h2>
+          <p id="instructions"></p>
+          <pre id="usage"></pre>
+        </div>
+        <div class="sheet" id="data" hidden>
+          <h2>Preview your own bibliography</h2>
+          <p>
+            Paste BibTeX or open a .bib file. Up to eight entries are shown. Fields are treated as plain
+            text. Your data stays in this tab and is excluded from shared links and downloads.
+          </p>
+          <input id="file" type="file" accept=".bib,.txt" />
+          <textarea
+            id="bib"
+            aria-label="BibTeX entries"
+            placeholder="@book{…}"
+            spellcheck="false"
+            maxlength="100000"
+          ></textarea>
+          <div class="row">
+            <button id="sample">Use sample</button
+            ><button class="primary" id="apply">Preview entries</button>
+          </div>
+        </div>
+        <div class="row note"><span id="summary"></span><button id="how">How to use →</button></div>
+      </section>
+    </div>
+    <footer><a href="licenses.txt">Licenses</a> · Compiled locally with Typst</footer>
+  </main>
+  <dialog>
+    <h2>Share this style</h2>
+    <textarea readonly aria-label="Copy text"></textarea><button>Close</button>
+  </dialog>
+  <script type="module" src="$assets/builder-assets/app.js"></script>
+</html>

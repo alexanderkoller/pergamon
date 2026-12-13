@@ -1,6 +1,7 @@
 # Building the manual
 
-Run `./web/build.sh` with Typst 0.15.0, Git, and the same local Citegeist
+Run `npm ci --prefix web/builder` first. The [style builder](builder/README.md)
+uses Node.js and Python 3.11+. Run `./web/build.sh` with Typst 0.15.0, Git, and the same local Citegeist
 package used by Pergamon. The version picker links two editions.
 
 - **Release** (`web/dist/index.html`) uses the Git tag named in [release.txt](release.txt).

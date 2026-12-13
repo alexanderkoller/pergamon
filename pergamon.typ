@@ -4,11 +4,7 @@
 #import "lib.typ": * // current version of Pergamon
 #let dev = pergamon-dev
 #import "web/manual.typ" as manual
-#let listing = manual.listing.with(zebraw)
-#let zebraw(..args) = context {
-  let code = listing(..args)
-  if target() == "paged" { block(breakable: false, code) } else { code }
-}
+#let zebraw = manual.listing.with(zebraw)
 
 #let darkblue = blue.darken(20%)
 #show link: set text(fill: darkblue)
@@ -497,13 +493,12 @@ argument and attaches the date and extradate with a period. The drivers for the 
 the default one.
 
 The formatting functions that can be overridden are exactly those that start with `with-default` in #link("https://github.com/alexanderkoller/pergamon/blob/main/src/reference-styles.typ")[reference-styles.typ]. That file will also give you hints on which formatting function you have to override for the effect you want.
-#llm-content[
-Importing #pergamon with `: *` makes the dictionary `pergamon-dev` available.
+
+Importing `*` from #pergamon makes the dictionary `pergamon-dev` available.
 For example, the code above uses `pergamon-dev.date-with-extradate`.
 The date helpers in @sec:date-helpers are available both by name
 and through this dictionary. You can call `default-format-date` directly
 or select the same function as `pergamon-dev.default-format-date`.
-]
 
 == Implementing your own styles from scratch
 <sec:custom-styles>
@@ -515,100 +510,96 @@ default styles in #link("https://github.com/alexanderkoller/pergamon/blob/main/s
 and #link("https://github.com/alexanderkoller/pergamon/blob/main/src/reference-styles.typ")[reference-styles.typ]
  to get a clearer picture.
 
-#llm-content[
 A _reference style_ is a function that takes a reference dictionary
 (@sec:reference) and returns the text of one bibliography entry. For
-example, `ref => ref.fields.title` prints only the title. If you need the
-entry’s position, use `ref.derived.index`. The first entry has index 0
-unless you specify an offset with `resume-after`.
+example, `ref => ref.fields.title` prints only the title.
 
-A _citation style_ is a dictionary of three functions. Consider a style
-that cites each work by its #bibtex key, for example \[smith2020\].
+A _citation style_ is a dictionary of three functions. Consider how the
+_alphabetic_ style cites the paper by Bender and Koller in @fig:example-alphabetic.
 
-#zebraw(lang: false,
-```typ
-#let by-key = (
-  label-generator: (i, ref) => (
-    (key: ref.entry_key), ref.entry_key
-  ),
-  reference-label: (i, ref) => [[#ref.style.key]],
-  format-citation: (items, form, options) => {
-    let keys = items.map(item => {
-      if type(item) == str { return "?" + item + "?" }
-      if type(item) == dictionary { return item.key }
-      let (dest, data) = item
-      link(label(dest), data.reference.style.key)
-    })
-    [[#keys.join(", ")]]
-  },
-)
-```)
+- The _label generator_ combines the initials of the family names with
+  the last two digits of the year to produce `BK20`. Both functions below
+  can retrieve this label from `reference.style`.
 
-- The _label generator_ supplies the key that the two other functions
-  read as `reference.style.key`.
-- The _reference labeler_ takes `(index, reference)` and prints the label
-  beside the entry. Return `none` for an unlabelled bibliography.
-- The _citation formatter_ receives the items, citation form and options
-  passed to `cite` (@sec:builtin-citation-styles). A resolved item pairs
-  a link destination with the entry’s metadata. An undefined key arrives
-  as a string. A key awaiting layout arrives as a dictionary with a
-  `key` field. Here all forms use square brackets.
+- The _reference labeler_ (`reference-label`) takes the zero-based
+  bibliography position and the reference dictionary. It returns the
+  content to print beside the entry in the bibliography. The _alphabetic_
+  style puts the label in square brackets, giving `[BK20]`. The
+  _authoryear_ style returns `none`, leaving the entry unlabelled.
 
-=== Choosing a label generator
+- The _citation formatter_ (`format-citation`) typesets the citation in
+  the running text. It receives an array with one _citation specification_
+  per key (see below), in the order you passed the keys to `cite`. Its other arguments
+  are the citation form and a dictionary of options (see @sec:builtin-citation-styles).
+  For the same paper, the _alphabetic_ style prints `[BK20]` for `cite`
+  and `BK20` for `citen`.
+
+
+=== Label generators
 <sec:generators>
 
-Choose `label-generator` for a single work, as in `by-key`. Choose
-`global-label-generator` when a label depends on other works in the list. A citation style supplies exactly one of these functions.
+Label generators come in two flavors: local and global. Global label generators are more flexible; local generators are still supported for backward compatibility. A citation style must supply exactly one of them.
 
-- `label-generator(index, reference)` receives the zero-based position
-  and one reference dictionary. It returns a pair `(style-data, label-key)`.
-  #pergamon saves the dictionary `style-data` as `reference.style` and uses
-  the string `label-key` to sort by label and to detect identical labels.
-  In the example, both come from the same #bibtex key.
-- `global-label-generator(start-index, references)` receives the starting
-  index and an array of all the selected references. It returns a pair
+- A `label-generator` entry of the citation-style dictionary is a function with parameters `(index, reference)` that takes the zero-based bibliography
+  position and a reference dictionary. It returns a pair
+  `(style-data, label-key)`. The first element is the dictionary stored
+  in `reference.style`. The second is a string that #pergamon uses to
+  sort by label and to recognize identical labels. For the paper above,
+  the _alphabetic_ style returns `((label: "BK20"), "BK20")`.
+
+- A `global-label-generator` entry is a function with parameters `(start-index, references)` that takes a starting
+  index and an array of all the selected references at once.
+  It returns a pair
   `(labels, next-index)`. The array `labels` contains one
-  `(style-data, label-key)` pair per reference, in input order.
+  `(style-data, label-key)` pair per reference, in the same order.
   `next-index` is the starting index for a subsequent bibliography
   with `resume-after: auto`.
 
-For example, suppose the middle work in a list of three has the fixed
-abbreviation `shorthand={CMS}` (@sec:shorthands). The numeric style
-assigns `[1]`, `[CMS]`, `[2]`. Its generator starts at 0 and returns 2
-as the next index because only two works used numbers. Numbering
-therefore continues at `[3]`.
+The _alphabetic_ and _authoryear_ styles use `label-generator`.
+The _numeric_ style uses a `global-label-generator`, which addresses the following challenge.
+_Numeric_ assigns labels `[1]`, `[2]`, and so on. With `resume-after: auto`, the next bibliography
+will continue counting after the last label of the preceding bibliography. However,
+suppose the middle work in a list of three has the fixed
+abbreviation `shorthand={CMS}` (@sec:shorthands). The _numeric_ style
+assigns `[1]`, `[CMS]`, `[2]`. In this case, `global-label-generator` can return `3`
+as `next-index`, ensuring smooth counting. A regular `label-generator` would lose track
+of the labels in one way or another.
 
-#pergamon first generates keys for sorting. Works with identical keys
-receive `reference.derived.extradate` in sorted order (0 for “a”, 1 for
-“b”, etc.). The generator runs again in that order so it can include
-the suffix. Both calls start at the same index. Only the second sets
-the next index.
-]
+#pergamon calls the generator once before sorting to obtain the label
+keys. For works with the same key, it assigns `reference.derived.extradate`
+in sorted order (0 for “a”, 1 for “b”, and so on). For example, two
+papers with the label `BK20` then appear as `[BK20a]` and `[BK20b]`.
+The generator runs again in sorted order with the same starting index.
+Only this second call determines where numbering continues.
+
+=== Citation specifications
+
+A citation specification tells the formatter what #pergamon knows about
+one cited work. It can take three forms.
+
+- If the bibliography entry is available, the formatter receives a pair
+  `(target, data)`. Use `link(label(target), ...)` to link to the entry.
+  The dictionary `data` contains the citation key (`data.key`), the entry's
+  position (`data.index`) and the reference dictionary (`data.reference`).
+  In the example above, `data.reference.style.label` is `"BK20"`.
+- If the key is known but the entry is still pending, #pergamon passes
+  #box[`(kind: "pending-citation", key: key)`]. This can happen on the
+  first layout pass, before Typst has typeset the bibliography.
+- If the key is absent from the loaded bibliography, #pergamon passes
+  just the key as a string.
+
+
 
 == Style bundles
 <sec:style-bundles>
 
-#llm-content[
-To use the citation style from @sec:custom-styles with the built-in
-reference style, put both in a dictionary and pass it to `refsection`:
+A _style bundle_ is a dictionary with two entries. Its `citation-style`
+is the dictionary of three functions described in @sec:custom-styles.
+Its `reference-style` is the function that typesets the body of each
+bibliography entry.
 
-#zebraw(lang: false,
-```typ
-#let style = (
-  citation-style: by-key,
-  reference-style: format-reference(),
-)
-#refsection(style: style)[
-  #cite("bender20:_climb_nlu")
-  #print-bibliography()
-]
-```)
-
-The bundle keeps the citation formatter, label generator and reference
-labeler together under `citation-style`. You can switch from `by-key` to
-`format-citation-numeric()` without changing the reference style.
-Each built-in bundle already pairs a citation style with `format-reference()`.
-]
+Each of the three built-in bundles combines a different citation style
+with the same reference style, `format-reference()`.
 
 #align(center)[
 #table(columns: 2,
@@ -621,12 +612,10 @@ Each built-in bundle already pairs a citation style with `format-reference()`.
 )
 ]
 
-#llm-content[
 Use `reference` to customize the bibliography entries and `citation` to
 customize the citations. For example, you can get the result in
 @fig:modified-example-output by setting both reference options on the
 bundle:
-]
 
 #zebraw(lang: false,
 ```typ
@@ -1365,83 +1354,27 @@ to parse #bibtex files, and that crate requires the syntax variant.
 ]
 - `set`, `related`, and `pageref` are not yet supported.
 
-#llm-content[
-= Migrating to 0.9.0
-<sec:migration>
-
-If you use `#refsection(style: numeric-style())` or another built-in
-bundle, you can keep that call. Update the version in your import to
-`0.9.0`. If you supply your own functions, check the following changes.
-
-== Combining styles
-
-Pass the citation style and the reference style together to `refsection`.
-For example, if you previously passed `format-citation` to `refsection`
-and `label-generator` to `print-bibliography`, replace those calls with:
-
-#zebraw(lang: false,
-```typ
-#refsection(style: (
-  citation-style: format-citation-numeric(),
-  reference-style: format-reference(),
-))[
-  #cite("bender20:_climb_nlu")
-  #print-bibliography()
-]
-```)
-
-For a custom bundle, put `format-citation`, `reference-label`, and the
-label generator inside `citation-style`. The numeric style supplies
-`global-label-generator` so it can skip shorthands when numbering entries.
-See #link(<sec:generators>)[Choosing a label generator] for both signatures.
-
-== Formatting bibliography entries
-
-- Change a reference style that took `(index, reference)` to take just
-  `reference`. Read `reference.derived.index` when you need the index.
-  Return the entry text as inline content. The citation style supplies
-  the label separately.
-- Move `highlight` from `format-reference` to `print-bibliography` and
-  drop its third argument. See @sec:highlighting.
-- Replace `grid-style` with `spacing`, `label-width`, and `label-sep`
-  on `print-bibliography`. Each entry is now a paragraph.
-
-== Reading fields and formatting names
-
-- Change `reference.fields.parsed-author` to `reference.parsed.author`
-  and `reference.fields.parsed-date` to `reference.parsed.date`.
-  See @sec:reference for a complete entry.
-- Use `reference.derived.extradate` for the number that distinguishes
-  works with the same label. The data returned by your label generator
-  is now in `reference.style`.
-- For a single name, replace `format-name(name, format: "{family}")`
-  with `format-name-formatstr(name, format: "{family}")`.
-  For a list of names, prepare the format once with `parse-name-format`
-  and pass it to `format-name` as shown in @sec:package:utility.
-]
-
 = Changelog
 
 ==== Changes in 0.9.0 (unreleased)
-#llm-content[
-Version 0.9.0 introduces breaking changes. Follow the
-#link(<sec:migration>)[migration guide] to update your styles and documents.
+Version 0.9.0 is a huge update that introduces several breaking changes. Follow the
+#link("https://github.com/alexanderkoller/pergamon/blob/main/docs/MIGRATION-0.9.0.md")[migration guide] to update your styles and documents.
 
-- Style bundles now keep all citation functions together. Bibliography
-  entries are paragraphs, with separate controls for labels and spacing.
+- Changed public API for citation and reference styles. Citation styles now own label generators; reference styles only render references.
+- Bibliography
+  entries are now paragraphs and no longer grids. They are styled through paragraph show rules, not arguments to `print-bibliography`.
 - Citation styles support shorthands, abbreviated names and title-based
-  labels for anonymous works. Numeric citations skip shorthands when
-  assigning numbers. See @sec:shorthands.
-- Citegeist 0.4.0 supplies parsed names and dates. Name formats support
+  labels for anonymous works. See @sec:shorthands.
+- Greatly improved name and date parsing through Citegeist 0.4.0. Name formats support
   prefixes, suffixes and initials. You can customize date ranges, uncertain
   and approximate dates, BCE years and original publication dates
   (thanks to ironupiwada for the suggestion).
+- Changed the internal structure of the reference dictionary, which had become messy.
 - Entries can inherit fields through `crossref` and `xdata`. Citing enough
   children includes the parent of a `crossref` or `xref` in the bibliography.
 - You can choose how to handle duplicate bibliography keys and undefined
   citations (thanks to navdeeprana, augustebaum and Nasenbaer39).
 - Other improvements and bug fixes address reports by mo-mit, cuzbog and maxnoe.
-]
 
 ==== Changes in 0.8.0 (2026-03-29)
 - Introduced style bundles.

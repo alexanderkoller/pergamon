@@ -38,10 +38,25 @@ jobs:
           bash scripts/make-release.sh 0.4.0
           mkdir -p "$RUNNER_TEMP/packages/local"
           cp -R release/preview/citegeist "$RUNNER_TEMP/packages/local/"
-      - name: Compile HTML and PDF
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/builder/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install style builder dependencies
+        run: npm ci --omit=dev --prefix web/builder
+      - name: Build manuals and style builders
         env:
           TYPST_PACKAGE_PATH: ${{ runner.temp }}/packages
         run: ./web/build.sh
+      - name: Compile generated styles for both editions
+        working-directory: web/builder
+        env:
+          TYPST_PACKAGE_PATH: ${{ runner.temp }}/packages
+        run: node check-options.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: web/dist
