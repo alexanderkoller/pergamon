@@ -2,8 +2,8 @@
 
 #import "bibstrings.typ": default-long-bibstring, default-short-bibstring
 #import "bib-util.typ": fd, ifdef, type-aliases, nn, concatenate-names
-#import "names.typ": is-andothers-name, labelalpha-name
-#import "dates.typ": get-date, date-year, default-format-date
+#import "names.typ": is-andothers-name, labelalpha-name, first-codepoints
+#import "dates.typ": get-date, date-year, default-format-date, format-signed-year
 #import "templating.typ": fjoin
 
 // #let pending-citation-placeholder(key) = [*?#key?*]
@@ -179,7 +179,7 @@
       let trimmed = title.trim()
       let words = trimmed.split(regex("[^A-Za-z0-9]+")).filter(word => word != "")
       let base = if words.len() > 0 { words.first() } else { trimmed }
-      base.codepoints().slice(0, labelalpha).join()
+      first-codepoints(base, labelalpha)
     }
 
     let shorthand = fd(reference, "shorthand", (:))
@@ -220,7 +220,7 @@
     let year = if shorthand != none {
       ""
     } else if date != none and date-year(date) != none {
-      str(date-year(date)).slice(-2)
+      format-signed-year(date-year(date)).slice(-2)
     } else {
       ""
     }
@@ -296,6 +296,7 @@
   /// Whether to merge consecutive citations that share the same author(s)
   /// into a single group. When enabled, `#cite("doe2023", "doe2024")`
   /// renders as "(Doe 2023, 2024)" instead of "(Doe 2023; Doe 2024)".
+  /// A shorthand always stands alone and interrupts merging.
   /// -> bool
   merge-citations: true,
 
@@ -497,85 +498,44 @@
     }
   }
 
-  let formatter(reference-dict, form) = {
-    let shorthand = fd(reference-dict.reference, "shorthand", (:))
-    if shorthand != none {
-      return shorthand
-    }
-
-    // Access the private data computed by the matching label generator.
-    let style-data = reference-dict.reference.style
-    let authors-str = style-data.left_label
-    let label-date = style-data.label_date
-    let extradate = style-data.extradate
-    let label-date-defined = label-date != options.bibstring.nodate
-    let extradate = if extradate == none {
-      // no extradate, so use empty string
-      ""
-    } else if label-date-defined {
-      // label date is defined - no need to wrap extradate in brackets
-      extradate
+  let date-part(reference, form) = {
+    let date = reference.style.label_date
+    let extra = reference.style.extradate
+    if extra == none {
+      date
+    } else if date != options.bibstring.nodate {
+      date + extra
     } else if form in ("t", "g", "p", auto) {
-      // extradate is inside parentheses
-      format-brackets(extradate)
+      [#date#format-brackets(extra)]
     } else {
-      format-parens(extradate)
+      [#date#format-parens(extra)]
     }
+  }
 
+  // A single citation links the whole expression. In a merged citation
+  // each date links to its own reference. A shared name links to the first.
+  let format-group(authors-str, entries, form) = {
+    let first = entries.first()
+    let single = entries.len() == 1
     if form == "name" {
-      authors-str
-    } else if form == "year" {
-      [#label-date#extradate]
+      return link(label(first.label), authors-str)
+    }
+
+    let dates = entries.map(e => {
+      let date = date-part(e.entry.reference, form)
+      if single { date } else { link(label(e.label), date) }
+    }).join(merge-separator)
+
+    let body = if form == "year" {
+      dates
     } else if form == "t" {
-      // can't concatenate with strfmt because format-parens(label-date) is not a string
-      [#authors-str #format-parens([#label-date#extradate])]
+      [#authors-str #format-parens(dates)]
     } else if form == "g" {
-      [#{authors-str}'s #format-parens([#label-date#extradate])]
-    } else if form == "n" {
-      [#authors-str#author-year-separator#label-date#extradate]
-    } else { // auto or "p"
-      format-parens([#authors-str#author-year-separator#label-date#extradate])
-    }
-  }
-
-  // Formats the label-date+extradate part of a single citation entry.
-  // Returns linked content like "2024a".
-  let format-date-part(lbl, reference, form) = {
-    let shorthand = fd(reference.reference, "shorthand", (:))
-    if shorthand != none {
-      return link(label(lbl), shorthand)
-    }
-
-    let style-data = reference.reference.style
-    let authors-str = style-data.left_label
-    let label-date = style-data.label_date
-    let extradate = style-data.extradate
-    let label-date-defined = label-date != options.bibstring.nodate
-    let extradate = if extradate == none {
-      ""
-    } else if label-date-defined {
-      extradate
-    } else if form in ("t", "g", "p", auto) {
-      format-brackets(extradate)
+      [#{authors-str}'s #format-parens(dates)]
     } else {
-      format-parens(extradate)
+      [#authors-str#author-year-separator#dates]
     }
-    link(label(lbl), [#label-date#extradate])
-  }
-
-  // Formats a merged group of citations that share the same author string.
-  // The years are joined with merge-separator; the author appears once.
-  let format-merged-group(authors-str, entries, form) = {
-    let date-parts = entries.map(e => format-date-part(e.label, e.entry, form))
-    let dates-joined = date-parts.join(merge-separator)
-
-    if form == "t" {
-      [#authors-str #format-parens(dates-joined)]
-    } else if form == "g" {
-      [#{authors-str}'s #format-parens(dates-joined)]
-    } else { // "n" (used for "p"/auto individual-form too)
-      [#authors-str#author-year-separator#dates-joined]
-    }
+    if single { link(label(first.label), body) } else { body }
   }
 
   let list-formatter(reference-dicts, form, options) = {
@@ -584,18 +544,19 @@
 
     let individual-form = if form == "p" or form == auto { "n" } else { form }
 
-    // Group consecutive citations by author string for merging.
+    // Only ordinary author-year groups have a merge key.
     let groups = ()
     for entry in reference-dicts {
-      if type(entry) == str {
-        // Undefined citation — cannot merge
-        groups.push((author: none, authors-str: none, entries: ((label: none, entry: entry),)))
-      } else if type(entry) == dictionary and entry.at("kind", default: none) == "pending-citation" {
-        groups.push((author: none, authors-str: none, entries: ((label: none, entry: entry),)))
+      if type(entry) == str or (type(entry) == dictionary and entry.at("kind", default: none) == "pending-citation") {
+        groups.push((author: none, body: handle-missing-citation(entry, missing-citation, missing-citation-placeholder)))
       } else {
         let lbl = entry.at(0)
         let reference = entry.at(1)
         let authors-str = reference.reference.style.left_label
+        if fd(reference.reference, "shorthand", (:)) != none {
+          groups.push((author: none, body: link(label(lbl), authors-str)))
+          continue
+        }
         let author-key = repr(authors-str)
 
         if merge-citations and groups.len() > 0 and groups.last().author == author-key {
@@ -613,22 +574,15 @@
     // Format each group
     let formatted-groups = groups.map(group => {
       if group.author == none {
-        // undefined citation
-        let e = group.entries.first()
-        handle-missing-citation(e.entry, missing-citation, missing-citation-placeholder)
-      } else if group.entries.len() == 1 {
-        // single citation — use existing formatter
-        let e = group.entries.first()
-        link(label(e.label), formatter(e.entry, individual-form))
+        group.body
       } else {
-        // merged group — author once, multiple years
-        format-merged-group(group.authors-str, group.entries, individual-form)
+        format-group(group.authors-str, group.entries, individual-form)
       }
     })
 
     let joined = formatted-groups.join(citation-separator)
-    let joined-with-affixes = fjoin(suffix-separator,
-      fjoin(prefix-separator, prefix, joined),
+    let joined-with-affixes = fjoin(suffix-separator, add-space: false,
+      fjoin(prefix-separator, prefix, joined, add-space: false),
       suffix
     )
 

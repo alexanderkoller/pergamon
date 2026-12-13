@@ -66,10 +66,15 @@
   date != none and date-year(date) != none
 }
 
+// Both year and calendar sorting use the start of the publication interval.
+#let sorting-date(reference) = {
+  let date = get-date(reference, "date")
+  if date != none { date-start(date) }
+}
+
 // Builds a sortable publication-date key from year, month, and day.
 #let date-sort-key(reference, reversed: false) = {
-  let date = get-date(reference, "date")
-  let start = if date != none { date-start(date) } else { none }
+  let start = sorting-date(reference)
 
   let parts = ("year", "month", "day").map(field => {
     let value = if start != none { start.at(field, default: 0) } else { 0 }

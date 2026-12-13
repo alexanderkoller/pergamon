@@ -1,5 +1,5 @@
 #import "@preview/nth:1.0.1": *
-#import "bib-util.typ": fd, field-aliases, ifdef, concatenate-names
+#import "bib-util.typ": fd, ifdef, concatenate-names
 #import "templating.typ": *
 #import "names.typ": format-name, is-andothers-name, parse-name-format
 #import "bib-util.typ": is-integer
@@ -113,6 +113,7 @@
 )
 
 #let parsed-date-fields = ("date", "eventdate", "origdate", "urldate")
+#let derived-fields = ("extradate",)
 
 #let name-field-format(name-type) = {
   (value, reference, field, options, style) => print-name(value, name-type, options)
@@ -294,10 +295,10 @@
 
 /// Formats one field of a preprocessed reference.
 ///
-/// Recognized name and date fields are read from `reference.parsed`. Other
-/// fields are read from `reference.fields`, with ordinary BibLaTeX field aliases
-/// supported. Thus `author` and `date` format parsed values, while textual and
-/// numeric fields such as `title` and `volume` format their raw values.
+/// Recognized name and date fields are read from `reference.parsed`, and
+/// `extradate` is read exclusively from `reference.derived`. A raw BibTeX
+/// value of the same name remains accessible through `reference.fields`.
+/// Other fields use `reference.fields` with support for BibLaTeX aliases.
 ///
 /// Returns `none` when the requested field is suppressed or its canonical value
 /// is absent.
@@ -333,10 +334,10 @@
   let derived = reference.at("derived", default: (:))
   let value = if field in parsed-name-fields or field in parsed-date-fields {
     parsed.at(field, default: none)
-  } else if field in reference.fields or field in field-aliases {
-    fd(reference, field, options)
-  } else {
+  } else if field in derived-fields {
     derived.at(field, default: none)
+  } else {
+    fd(reference, field, options)
   }
   if value == none {
     return none

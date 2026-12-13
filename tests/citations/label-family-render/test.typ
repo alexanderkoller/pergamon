@@ -38,6 +38,13 @@
 
 #add-bib-resource(bib)
 
+#show link: it => {
+  if type(it.dest) == label {
+    metadata((kind: "seen", dest: it.dest, text: content-to-string(it.body)))
+  }
+  it
+}
+
 = Author-year
 #refsection(style: authoryear-style(reference: (link-titles: false)))[
   #cite("cms")
@@ -64,3 +71,15 @@
 
   #print-bibliography(sorting: "none")
 ]
+
+// Check the visible text and the entry each citation actually links to.
+#context {
+  let links = query(metadata).map(it => it.value).filter(v =>
+    type(v) == dictionary and v.at("kind", default: none) == "seen"
+  )
+  assert.eq(links.map(l => (query(l.dest).first().value.key, l.text)), (
+    ("cms", "CMS 2003"), ("ctan", "CTAN 2006"), ("jcg", "Computers and Graphics 2011"), ("kant-kpv", "KpV"),
+    ("cms", "CMS03"), ("ctan", "CTAN06"), ("jcg", "Com11"), ("kant-kpv", "KpV"),
+    ("cms", "1"), ("kant-kpv", "KpV"), ("ctan", "2"), ("jcg", "3"),
+  ))
+}

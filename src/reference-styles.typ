@@ -2,7 +2,7 @@
 #import "templating.typ": *
 #import "bibstrings.typ": default-long-bibstring, default-short-bibstring
 #import "printfield.typ": printfield, link-formatted-title, default-field-formats
-#import "bib-util.typ": fd, ifdef, type-aliases, nn, concatenate-names
+#import "bib-util.typ": fd, ifdef, if-present, type-aliases, nn, concatenate-names
 #import "dates.typ": default-format-date
 #import "names.typ": parse-name-format
 
@@ -149,7 +149,7 @@
     volume + options.volume-number-separator + number
   }
 
-  fjoin(options.bibeidpunct, a, fd(reference, "eid", options))
+  fjoin(options.bibeidpunct, a, printfield(reference, "eid", options))
 })
 
 
@@ -297,11 +297,9 @@
 // biblatex.def bytranslator+others
 #let bytranslator-others = with-default("bytranslator-others", (reference, options) => {
   let translator = {
-    if fd(reference, "translator", options) != none and options.use-translator and labelname-source(reference) != "translator" {
-      let translatorname = printfield(reference, "translator", options)
-      let by-string = render-origlanguage(reference, "bytranslator", options)
-      spaces(by-string, translatorname)
-      // TODO bibstring.byeditor should be expanded as in byeditor+othersstrg
+    if options.use-translator and labelname-source(reference) != "translator" {
+      if-present(printfield(reference, "translator", options), name =>
+        spaces(render-origlanguage(reference, "bytranslator", options), name))
     }
   }
 
@@ -311,19 +309,18 @@
   )
 })
 
-// "Edited by X"
+#let editor-credit(reference, options) = {
+  if options.use-editor and labelname-source(reference) != "editor" {
+    if-present(printfield(reference, "editor", options), name => spaces(options.bibstring.byeditor, name))
+  }
+}
+
+#let byeditor = with-default("byeditor", editor-credit)
+
 // biblatex.def byeditor+others
 #let byeditor-others = with-default("byeditor-others", (reference, options) => {
-  let editor = {
-    if fd(reference, "editor", options) != none and options.use-editor and labelname-source(reference) != "editor" {
-      let editorname = printfield(reference, "editor", options)
-      spaces(options.bibstring.byeditor, editorname)
-      // TODO bibstring.byeditor should be expanded as in byeditor+othersstrg
-    }
-  }
-
   (options.periods)( // TODO: check how they are actually joined
-    editor,
+    editor-credit(reference, options),
     // TODO: support editora etc.,  \usebibmacro{byeditorx}%
     bytranslator-others(reference, options)
   )
@@ -332,35 +329,21 @@
 // "By X"
 // biblatex.def byauthor
 #let byauthor = with-default("byauthor", (reference, options) => {
-  let author = {
-    if fd(reference, "author", options) != none and options.use-author and labelname-source(reference) != "author" {
-      let name = printfield(reference, "author", options)
-      spaces(options.bibstring.byauthor, name)
-      // TODO bibstring.byeditor should be expanded as in byeditor+othersstrg
-    }
+  if options.use-author and labelname-source(reference) != "author" {
+    if-present(printfield(reference, "author", options), name => spaces(options.bibstring.byauthor, name))
   }
-
-  // TODO: add \usebibmacro{bytypestrg}{author}{author}
-  // (same as in the other by-X functions)
-  author
 })
 
-// "By X"
-// biblatex.def name alias, cf. biblatex.def line 1000
-#let bybookauthor = with-default("bybookauthor", (reference, options) => byauthor(reference, options))
+// biblatex.def bybookauthor
+#let bybookauthor = with-default("bybookauthor", (reference, options) => {
+  let author = reference.parsed.at("author", default: none)
+  let bookauthor = reference.parsed.at("bookauthor", default: none)
+  if bookauthor != author {
+    printfield(reference, "bookauthor", options)
+  }
+})
 
 #let byholder = with-default("byholder", (reference, options) => printfield(reference, "holder", options))
-
-#let byeditor = with-default("byeditor", (reference, options) => {
-  if fd(reference, "editor", options) != none and options.use-editor and labelname-source(reference) != "editor" {
-    let name = printfield(reference, "editor", options)
-    // TODO use \usebibmacro{bytypestrg}{editor}{editor}, not bibstring.byeditor
-    spaces(options.bibstring.byeditor, name)
-  } else {
-    // TODO fall back to editorx
-    none
-  }
-})
 
 // standard.bbx note+pages
 #let note-pages = with-default("note-pages", (reference, options) => {
@@ -436,17 +419,14 @@
 
 // standard.bbx maintitle+booktitle
 #let maintitle-booktitle = with-default("maintitle-booktitle", (reference, options) => {
-  spaces(
-    ifdef(reference, "maintitle", options, maintitle => {
-      spaces(
-        maintitle,
-        ifdef(reference, "volume", options, volume => {
-          [#printfield(reference, "volume", options)
-           #printfield(reference, "part", options):]
-        })
-      )
-    }),
-    booktitle(reference, options)
+  let main = ifdef(reference, "maintitle", options, _ => maintitle(reference, options))
+  let volume = if main != none {
+    if-present(printfield(reference, "volume", options), value =>
+      epsilons(value, printfield(reference, "part", options)))
+  }
+  (options.periods)(
+    main,
+    fjoin(":", volume, booktitle(reference, options))
   )
 })
 
@@ -1583,20 +1563,21 @@
         panic("Please specify a reference-label argument for format-reference.")
       }
 
+      let original-type = reference.entry_type
+      if original-type in type-aliases {
+        reference = type-aliases.at(original-type)(reference)
+      }
+
       let suppressed-fields = (:)
       if type(suppress-fields) == array {
         for field in suppress-fields {
           suppressed-fields.insert(field, 1)
         }
       } else if type(suppress-fields) == dictionary {
-        let general-suppress-fields = suppress-fields.at("*", default: ())
-        for field in general-suppress-fields {
-          suppressed-fields.insert(field, 1)
-        }
-
-        let type-suppress-fields = suppress-fields.at(reference.entry_type, default: ())
-        for field in type-suppress-fields {
-          suppressed-fields.insert(field, 1)
+        for key in ("*", original-type, reference.entry_type).dedup() {
+          for field in suppress-fields.at(key, default: ()) {
+            suppressed-fields.insert(field, 1)
+          }
         }
       }
 
@@ -1660,11 +1641,6 @@
         minnames: minnames,
         maxnames: maxnames
       )
-
-      // process type aliases
-      if reference.entry_type in type-aliases {
-        reference = type-aliases.at(reference.entry_type)(reference)
-      }
 
       // typeset reference
       let driver = bibliography-drivers.at(lower(reference.entry_type), default: driver-dummy)

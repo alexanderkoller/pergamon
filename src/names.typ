@@ -46,12 +46,17 @@
   }
 }
 
+#let first-codepoints(value, width) = {
+  let chars = value.codepoints()
+  chars.slice(0, calc.min(width, chars.len())).join("")
+}
+
 #let labelalpha-name(name-parts-dict, family-width: none) = {
   let family = name-part(name-parts-dict, "family")
   let family-part = if family-width == none {
     family
   } else {
-    family.codepoints().slice(0, family-width).join()
+    first-codepoints(family, family-width)
   }
 
   prefix-labelalpha(name-parts-dict) + family-part

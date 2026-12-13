@@ -194,10 +194,38 @@
   ret
 }
 
-#let ifdef(reference, field, options, fn) = {
-  let value = fd(reference, field, options)
+/// Applies a function to a value unless it is `none`, in which case
+/// the result is also `none`.
+/// -> any
+#let if-present(
+  /// The value to transform.
+  /// -> any
+  value,
+  /// A function of one argument.
+  /// -> function
+  fn,
+) = {
+  if value != none { fn(value) }
+}
 
-  if value == none { none } else { fn(value) }
+/// Applies a function to a raw field, respecting aliases and suppression.
+/// Returns `none` if the field is absent or suppressed.
+/// -> any
+#let ifdef(
+  /// The bibliography entry.
+  /// -> dictionary
+  reference,
+  /// The field name to look up.
+  /// -> str
+  field,
+  /// Formatting options, including any suppressed fields.
+  /// -> dictionary
+  options,
+  /// A function of the field value.
+  /// -> function
+  fn,
+) = {
+  if-present(fd(reference, field, options), fn)
 }
 
 // Convert an array of (key, value) pairs into a "multimap":

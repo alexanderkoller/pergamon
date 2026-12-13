@@ -3,7 +3,7 @@
 #import "@local/citegeist:0.4.0": load-bibliography
 #import "bib-util.typ": collect-deduplicate, fd, expand-parent-references, style-generator
 #import "names.typ": parse-reference-names
-#import "dates.typ": get-date, date-year, date-sort-key, preprocess-reference-dates
+#import "dates.typ": sorting-date, date-sort-key, preprocess-reference-dates
 
 #let REFSECTION-END-MARKER = "refsection-end"
 
@@ -30,6 +30,7 @@
 /// You can call `add-bib-resource` multiple times, and this will add
 /// the contents of multiple bib files. By default, duplicate bibliography
 /// keys are an error, even if they occur in different source files.
+/// #pergamon trims imported strings and treats blank fields as missing.
 ///
 /// -> none
 #let add-bib-resource(
@@ -97,11 +98,17 @@
           continue
         }
 
-        // Trim whitespace from all string field values, since citegeist
-        // does not guarantee trimmed output.
+        // Until Citegeist drops blank fields, discard their parsed values too.
         for (field-key, field-value) in value.fields.pairs() {
           if type(field-value) == str {
-            value.fields.insert(field-key, field-value.trim())
+            let trimmed = field-value.trim()
+            if trimmed == "" {
+              let _ = value.fields.remove(field-key)
+              let _ = value.parsed_names.remove(field-key, default: none)
+              let _ = value.parsed_dates.remove(field-key, default: none)
+            } else {
+              value.fields.insert(field-key, trimmed)
+            }
           }
         }
 
@@ -617,9 +624,8 @@
     let sorting-function = if sort-key == "y" {
       // year
       let extract-date(reference) = {
-        let date = get-date(reference, "date")
-        let year = if date != none { date-year(date) } else { none }
-        if year != none { year } else { 0 }
+        let start = sorting-date(reference)
+        if start != none { start.year } else { 0 }
       }
 
       if i+1 < sorting-string.len() and sorting-string.at(i+1) == "d" {
@@ -894,7 +900,8 @@
     ///
     /// See @sec:dates for details on how parsed dates are exposed by Citegeist. If
     /// a field of the publication date (year, month, day) is missing, it is treated
-    /// as zero for the purposes of sorting.
+    /// as zero for the purposes of sorting. Both year and date sorting use
+    /// the start of a date range, so an open start counts as a missing date.
     ///
     /// If `none` or the string `"none"` is passed as the `sorting` argument, the references
     /// are sorted in the order in which they are cited in the document.

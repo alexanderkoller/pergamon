@@ -1,5 +1,6 @@
 // Test that xdata entries are not printed with show-all.
 #import "/lib.typ": *
+#import "/tests/helpers.typ": reference-metadata
 
 #let bib = ```
 @xdata{shared-data,
@@ -20,3 +21,8 @@
 #refsection(style: authoryear-style(reference: (link-titles: false)))[
   #print-bibliography(show-all: true)
 ]
+#context {
+  let refs = reference-metadata()
+  assert.eq(refs.map(it => it.key), ("uses-xdata",))
+  assert.eq(refs.first().reference.fields.publisher, "Shared Press")
+}
