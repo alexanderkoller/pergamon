@@ -145,7 +145,7 @@
   // overwritten by the show rule that is defined in refsection's source code.
   // It colors the citation links based on whether the reference is to a PI publication.
   #show link: it => if-citation(it, value => {
-    let color = if "Koller" in family-names(value.reference.fields.labelname) { darkgreen } else { darkblue }
+    let color = if "Koller" in family-names(value.reference.derived.labelname.value) { darkgreen } else { darkblue }
     set text(fill: color)
     it
   })

@@ -69,3 +69,14 @@
   #cite("cross-child-a", "cross-child-b", "article-child", "xref-child-a", "xref-child-b")
   #print-bibliography(sorting: "nyt")
 ]
+
+#context {
+  let keys = query(metadata).map(it => it.value)
+    .filter(it => it.kind == "reference-data")
+    .map(it => it.key)
+  // Only one child of journal-parent was cited.
+  assert.eq(keys.sorted(), (
+    "article-child", "cross-child-a", "cross-child-b", "cross-parent",
+    "xref-child-a", "xref-child-b", "xref-parent",
+  ))
+}

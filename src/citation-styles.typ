@@ -31,13 +31,13 @@
 ////////////////////////////////////////////////////////////////////////////
 
 #let label-parts-alphabetic(reference) = {
-  let extradate = if "extradate" in reference.fields {
-    numbering("a", reference.fields.extradate + 1)
+  let extradate = if "extradate" in reference.derived {
+    numbering("a", reference.derived.extradate + 1)
   } else {
     ""
   }
 
-  (reference.label, extradate)
+  (reference.style.label, extradate)
 }
 
 /// The _alphabetic_ citation style renders citations in a form like "[BK20]". The citation string
@@ -184,8 +184,10 @@
 
     let shorthand = fd(reference, "shorthand", (:))
     let label = fd(reference, "label", (:))
-    let labelnames = fd(reference, "labelname", (:))
-    let labeltitle = fd(reference, "labeltitle", (:))
+    let labelname-data = reference.derived.at("labelname", default: none)
+    let labelnames = if labelname-data != none { labelname-data.value } else { none }
+    let labeltitle-data = reference.derived.at("labeltitle", default: none)
+    let labeltitle = if labeltitle-data != none { labeltitle-data.value } else { none }
 
     // check for "and others", so we can enforce "+"
     let andothers = labelnames != none and labelnames.len() > 0 and is-andothers-name(labelnames.last())
@@ -224,7 +226,7 @@
     }
 
     let lbl = strfmt("{}{}", abbreviation, year) // calc.rem(paper-year(reference), 100))
-    (lbl, lbl)
+    ((label: lbl), lbl)
   }
 
   let reference-label(index, reference) = {
@@ -451,10 +453,11 @@
   }
 
   let formatted-labelname(reference) = {
-    let labelname = fd(reference, "labelname", (:))
-    if labelname == none {
+    let labelname-data = reference.derived.at("labelname", default: none)
+    if labelname-data == none {
       none
     } else {
+      let labelname = labelname-data.value
       let andothers = labelname.len() > 0 and is-andothers-name(labelname.last())
       if andothers {
         labelname = labelname.slice(0, labelname.len() - 1)
@@ -473,8 +476,8 @@
       if fallback != none {
         fallback
       } else {
-        let title = fd(reference, "labeltitle", (:))
-        if title != none { title } else { reference.entry_key }
+        let title = reference.derived.at("labeltitle", default: none)
+        if title != none { title.value } else { reference.entry_key }
       }
     }
   }
@@ -488,8 +491,8 @@
       if fallback != none {
         fallback
       } else {
-        let title = fd(reference, "labeltitle", (:))
-        if title != none { title } else { reference.entry_key }
+        let title = reference.derived.at("labeltitle", default: none)
+        if title != none { title.value } else { reference.entry_key }
       }
     }
   }
@@ -500,8 +503,11 @@
       return shorthand
     }
 
-    // access precomputed information that was stored in the label field
-    let (authors-str, label-date, extradate) = reference-dict.reference.at("label")
+    // Access the private data computed by the matching label generator.
+    let style-data = reference-dict.reference.style
+    let authors-str = style-data.left_label
+    let label-date = style-data.label_date
+    let extradate = style-data.extradate
     let label-date-defined = label-date != options.bibstring.nodate
     let extradate = if extradate == none {
       // no extradate, so use empty string
@@ -540,7 +546,10 @@
       return link(label(lbl), shorthand)
     }
 
-    let (authors-str, label-date, extradate) = reference.reference.at("label")
+    let style-data = reference.reference.style
+    let authors-str = style-data.left_label
+    let label-date = style-data.label_date
+    let extradate = style-data.extradate
     let label-date-defined = label-date != options.bibstring.nodate
     let extradate = if extradate == none {
       ""
@@ -586,7 +595,7 @@
       } else {
         let lbl = entry.at(0)
         let reference = entry.at(1)
-        let (authors-str, label-date, extradate) = reference.reference.at("label")
+        let authors-str = reference.reference.style.left_label
         let author-key = repr(authors-str)
 
         if merge-citations and groups.len() > 0 and groups.last().author == author-key {
@@ -643,19 +652,24 @@
       panic("format-date in format-citation-authoryear must return a string or none.")
     }
 
-    let extradate = if "extradate" in reference.fields {
-      numbering("a", reference.fields.extradate + 1)
+    let extradate = if "extradate" in reference.derived {
+      numbering("a", reference.derived.extradate + 1)
     } else {
       none
     }
 
     let authors-str = if shorthand != none { shorthand } else { authoryear-left-label(reference) }
 
-    let lbl = (authors-str, label-date, extradate)
+    let style-data = (
+      left_label: authors-str,
+      label_date: label-date,
+      extradate: extradate,
+    )
     let collision-context = if shorthand != none { shorthand } else { authoryear-collision-context(reference) }
-    let lbl-repr = strfmt("{} {}{}", collision-context, label-date, extradate)
+    let collision-extradate = if extradate == none { "" } else { extradate }
+    let lbl-repr = strfmt("{} {}{}", collision-context, label-date, collision-extradate)
 
-    (lbl, lbl-repr)
+    (style-data, lbl-repr)
   }
 
   ("format-citation": list-formatter, "label-generator": label-generator, "reference-label": (index, reference) => none)
@@ -735,15 +749,15 @@
       } else {
         let lbl = x.at(0) // str: label to link to (refid-key)
         let reference = x.at(1) // dict: augmented reference dictionary
-        // reference.reference.label: any = first value from label-generator
-        // reference.reference.label-repr: str = second value from label-generator
+        // reference.reference.style: dictionary = first value from label-generator
+        // reference.reference.derived.label_key: str = second value from label-generator
 
-        let label-data = reference.reference.label
-        if type(label-data) == dictionary and label-data.at("kind", default: none) == "shorthand" {
+        let label-data = reference.reference.style
+        if label-data.kind == "shorthand" {
           link(label(lbl), label-data.value)
         } else {
-          let index = if type(label-data) == dictionary { label-data.index } else { label-data.at(0) }
-          let format-string = if type(label-data) == dictionary { label-data.format-string } else { label-data.at(1) }
+          let index = label-data.index
+          let format-string = label-data.format-string
           let formatted = strfmt(format-string, index)
           (index, link(label(lbl), formatted))
         }
@@ -832,12 +846,12 @@
   }
 
   let reference-label(index, reference) = {
-    let label-data = reference.label
-    if type(label-data) == dictionary and label-data.at("kind", default: none) == "shorthand" {
+    let label-data = reference.style
+    if label-data.kind == "shorthand" {
       [[#label-data.value]]
     } else {
-      let index = if type(label-data) == dictionary { label-data.index } else { label-data.at(0) }
-      let format-string = if type(label-data) == dictionary { label-data.format-string } else { label-data.at(1) }
+      let index = label-data.index
+      let format-string = label-data.format-string
       let formatted = strfmt(format-string, index)
       [[#formatted]]
     }

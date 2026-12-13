@@ -1,17 +1,16 @@
 #import "/src/bibtypst.typ": add-bib-resource, bibliography, cite, preprocess-reference, print-bibliography, refsection
 #import "/src/bibstrings.typ": default-long-bibstring
 #import "/src/citation-styles.typ": format-citation-alphabetic, format-citation-authoryear
-#import "/src/names.typ": family-names, format-name, labelalpha-name, parse-name-format
+#import "/src/names.typ": family-names, format-name, format-name-formatstr, labelalpha-name, parse-name-format
 #import "/src/printfield.typ": print-name
 #import "/src/reference-styles.typ": format-reference
 
 
-#let name-format-default = "{given} {prefix} {family} {suffix}"
-
-#let format-name-formatstr(name-parts-dict, name-type: "author", format: name-format-default) = {
-  let parsed-format = parse-name-format(format)
-  format-name(name-parts-dict, name-type, parsed-format)
-}
+#let doe = (family: "Doe", given: "Jane")
+#assert.eq(format-name-formatstr(doe, format: "Dr. {given} {family}"), "Dr. Jane Doe")
+#assert.eq(format-name-formatstr(doe, format: "({family})"), "(Doe)")
+#assert.eq(format-name-formatstr((:), format: "({family})"), "()")
+#assert.eq(format-name-formatstr(doe, format: "({prefix} {family})"), "(Doe)")
 
 #assert.eq(
   "Arnold van Gennep",
@@ -139,27 +138,30 @@
 
 #context {
   let bib = bibliography.get()
-  let ref-a-default = preprocess-reference(bib.at("sort-a"), ("author",), ("author",))
-  let ref-b-default = preprocess-reference(bib.at("sort-b"), ("author",), ("author",))
-  let ref-a-prefix-sort = preprocess-reference(bib.at("sort-a"), ("author",), ("author",), use-prefix-in-sorting: true)
+  let ref-a-default = preprocess-reference(bib.at("sort-a"), ("author",))
+  let ref-b-default = preprocess-reference(bib.at("sort-b"), ("author",))
+  let ref-a-prefix-sort = preprocess-reference(bib.at("sort-a"), ("author",), use-prefix-in-sorting: true)
 
-  assert.eq("Gennep,Arnold", ref-a-default.fields.sortstr-author)
-  assert.eq("Gennep,Arnold", ref-b-default.fields.sortstr-author)
-  assert.eq("van Gennep,Arnold", ref-a-prefix-sort.fields.sortstr-author)
-  assert.eq(("Gennep",), family-names(ref-a-default.fields.labelname))
-  assert.eq(("van Gennep",), family-names(ref-b-default.fields.labelname))
+  assert("author" in ref-a-default.parsed)
+  assert(not "parsed_names" in ref-a-default)
+  assert.eq(dictionary, type(ref-a-default.style))
+  assert.eq("Gennep,Arnold", ref-a-default.derived.sorting.by_name_field.author)
+  assert.eq("Gennep,Arnold", ref-b-default.derived.sorting.by_name_field.author)
+  assert.eq("van Gennep,Arnold", ref-a-prefix-sort.derived.sorting.by_name_field.author)
+  assert.eq(("Gennep",), family-names(ref-a-default.derived.labelname.value))
+  assert.eq(("van Gennep",), family-names(ref-b-default.derived.labelname.value))
 
   let authoryear = format-citation-authoryear()
-  assert.eq(("Gennep", "2020", none), (authoryear.label-generator)(0, ref-a-default).first())
-  assert.eq(("van Gennep", "2020", none), (authoryear.label-generator)(0, ref-b-default).first())
+  assert.eq((left_label: "Gennep", label_date: "2020", extradate: none), (authoryear.label-generator)(0, ref-a-default).first())
+  assert.eq((left_label: "van Gennep", label_date: "2020", extradate: none), (authoryear.label-generator)(0, ref-b-default).first())
 
   let alphabetic = format-citation-alphabetic()
-  let ref-saussure-no-prefix = preprocess-reference(bib.at("saussure-no-prefix"), ("author",), ("author",))
-  let ref-saussure-prefix = preprocess-reference(bib.at("saussure-prefix"), ("author",), ("author",))
-  let ref-multi-prefix = preprocess-reference(bib.at("multi-prefix"), ("author",), ("author",))
-  assert.eq("Sau16", (alphabetic.label-generator)(0, ref-saussure-no-prefix).first())
-  assert.eq("dSau17", (alphabetic.label-generator)(0, ref-saussure-prefix).first())
-  assert.eq("dSC26", (alphabetic.label-generator)(0, ref-multi-prefix).first())
+  let ref-saussure-no-prefix = preprocess-reference(bib.at("saussure-no-prefix"), ("author",))
+  let ref-saussure-prefix = preprocess-reference(bib.at("saussure-prefix"), ("author",))
+  let ref-multi-prefix = preprocess-reference(bib.at("multi-prefix"), ("author",))
+  assert.eq((label: "Sau16"), (alphabetic.label-generator)(0, ref-saussure-no-prefix).first())
+  assert.eq((label: "dSau17"), (alphabetic.label-generator)(0, ref-saussure-prefix).first())
+  assert.eq((label: "dSC26"), (alphabetic.label-generator)(0, ref-multi-prefix).first())
 }
 
 #let fcite = format-citation-authoryear()

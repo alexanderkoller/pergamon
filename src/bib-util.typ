@@ -149,10 +149,6 @@
   value.split(",").map(key => key.trim()).filter(key => key != "")
 }
 
-#let increment-parent-count(counts, parent) = {
-  counts.insert(parent, counts.at(parent, default: 0) + 1)
-}
-
 #let expand-parent-references(selected-keys, bib, mincrossrefs: 2, minxrefs: 2) = {
   let selected = (:)
   let ret = ()
@@ -171,12 +167,12 @@
       if crossref != none {
         crossref = crossref.trim()
         if crossref != "" {
-          increment-parent-count(crossref-counts, crossref)
+          crossref-counts.insert(crossref, crossref-counts.at(crossref, default: 0) + 1)
         }
       }
 
       for xref in parse-key-list(fd(reference, "xref", (:))) {
-        increment-parent-count(xref-counts, xref)
+        xref-counts.insert(xref, xref-counts.at(xref, default: 0) + 1)
       }
     }
   }

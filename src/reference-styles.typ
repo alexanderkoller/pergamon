@@ -1,7 +1,7 @@
 #import "bibtypst.typ": *
 #import "templating.typ": *
 #import "bibstrings.typ": default-long-bibstring, default-short-bibstring
-#import "printfield.typ": printfield, link-title, default-field-formats
+#import "printfield.typ": printfield, link-formatted-title, default-field-formats
 #import "bib-util.typ": fd, ifdef, type-aliases, nn, concatenate-names
 #import "dates.typ": default-format-date
 #import "names.typ": parse-name-format
@@ -31,6 +31,11 @@
       fn(reference, options)
     }
   }
+}
+
+#let labelname-source(reference) = {
+  let labelname = reference.derived.at("labelname", default: none)
+  if labelname == none { none } else { labelname.source }
 }
 
 // biblatex.def authorstrg
@@ -79,10 +84,11 @@
 
 // biblatex.def editor+others
 #let editor-others = with-default("editor-others", (reference, options) => {
-  let editor = fd(reference, "parsed-editor", options)
-  if options.use-editor and editor != none {
+  let names = if options.use-editor { printfield(reference, "editor", options) }
+  if names != none {
+    let editor = reference.parsed.editor
     let suffix = if editor.len() > 1 { options.bibstring.editors } else { options.bibstring.editor }
-    [#printfield(reference, "parsed-editor", options), #suffix]
+    [#names, #suffix]
   } else {
     none
   }
@@ -108,10 +114,11 @@
 
 // biblatex.def translator+others
 #let translator-others = with-default("translator-others", (reference, options) => {
-  let translator = fd(reference, "parsed-translator", options)
-  if options.use-translator and translator != none {
+  let names = if options.use-translator { printfield(reference, "translator", options) }
+  if names != none {
+    let translator = reference.parsed.translator
     let suffix = if translator.len() > 1 { options.bibstring.translators } else { options.bibstring.translator }
-    [#printfield(reference, "parsed-translator", options), #suffix]
+    [#names, #suffix]
   } else {
     none
   }
@@ -219,13 +226,13 @@
 // such as maintitle, booktitle, and journaltitle are formatted separately and
 // are not linked to the entry URL by default.
 #let linked-title = with-default("linked-title", (reference, options) => {
-  let main-title = fd(reference, "title", options)
-  let subtitle = fd(reference, "subtitle", options)
+  let main-title = printfield(reference, "title", options)
+  let subtitle = printfield(reference, "subtitle", options)
 
   if main-title == none and subtitle == none {
     none
   } else {
-    link-title(reference, options, fjoin(options.subtitlepunct, main-title, subtitle))
+    link-formatted-title(reference, options, fjoin(options.subtitlepunct, main-title, subtitle))
   }
 })
 
@@ -290,7 +297,7 @@
 // biblatex.def bytranslator+others
 #let bytranslator-others = with-default("bytranslator-others", (reference, options) => {
   let translator = {
-    if fd(reference, "translator", options) != none and options.use-translator and reference.fields.labelnamesource != "translator" {
+    if fd(reference, "translator", options) != none and options.use-translator and labelname-source(reference) != "translator" {
       let translatorname = printfield(reference, "translator", options)
       let by-string = render-origlanguage(reference, "bytranslator", options)
       spaces(by-string, translatorname)
@@ -308,7 +315,7 @@
 // biblatex.def byeditor+others
 #let byeditor-others = with-default("byeditor-others", (reference, options) => {
   let editor = {
-    if fd(reference, "editor", options) != none and options.use-editor and reference.fields.labelnamesource != "editor" {
+    if fd(reference, "editor", options) != none and options.use-editor and labelname-source(reference) != "editor" {
       let editorname = printfield(reference, "editor", options)
       spaces(options.bibstring.byeditor, editorname)
       // TODO bibstring.byeditor should be expanded as in byeditor+othersstrg
@@ -326,7 +333,7 @@
 // biblatex.def byauthor
 #let byauthor = with-default("byauthor", (reference, options) => {
   let author = {
-    if fd(reference, "author", options) != none and options.use-author and reference.fields.labelnamesource != "author" {
+    if fd(reference, "author", options) != none and options.use-author and labelname-source(reference) != "author" {
       let name = printfield(reference, "author", options)
       spaces(options.bibstring.byauthor, name)
       // TODO bibstring.byeditor should be expanded as in byeditor+othersstrg
@@ -345,7 +352,7 @@
 #let byholder = with-default("byholder", (reference, options) => printfield(reference, "holder", options))
 
 #let byeditor = with-default("byeditor", (reference, options) => {
-  if fd(reference, "editor", options) != none and options.use-editor and reference.fields.labelnamesource != "editor" {
+  if fd(reference, "editor", options) != none and options.use-editor and labelname-source(reference) != "editor" {
     let name = printfield(reference, "editor", options)
     // TODO use \usebibmacro{bytypestrg}{editor}{editor}, not bibstring.byeditor
     spaces(options.bibstring.byeditor, name)
@@ -1162,13 +1169,11 @@
     use-author: true,
 
     /// If `true`, prints the reference's translator if it is defined.
-    /// See also `name-fields` in @print-bibliography.
     ///
     /// -> bool
     use-translator: true,
 
     /// If `true`, prints the reference's editor if it is defined.
-    /// See also `name-fields` in @print-bibliography.
     ///
     /// -> bool
     use-editor: true,
@@ -1569,6 +1574,7 @@
 
     let commas = make-fjoin-function(comma)
     let periods = make-fjoin-function(period)
+    let parsed-name-format = parse-name-format(name-format)
 
     let formatter(index, reference) = {
       // Unfortunately, this still causes "layout did not converge" errors, rather
@@ -1606,11 +1612,6 @@
       // construct field-formats
       let field-formatters = default-field-formats
       for (field, formatter) in format-fields {
-        // resolve field name aliases to their basic form, e.g. "autor" to "parsed-author"
-        while type(field-formatters.at(field, default: none)) == str {
-          field = field-formatters.at(field)
-        }
-
         let default-formatter = field-formatters.at(field, default: (value, reference, field, options, style) => value)
         field-formatters.insert(field, formatter.with(default-formatter))
       }
@@ -1643,7 +1644,7 @@
         show-date-timezones: show-date-timezones,
         field-formatters: field-formatters,
         format-functions: format-functions,
-        name-format: parse-name-format(name-format),
+        name-format: parsed-name-format,
         bibeidpunct: bibeidpunct,
         bibpagespunct: bibpagespunct,
         print-isbn: print-isbn,

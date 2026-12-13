@@ -3,27 +3,27 @@
   "july", "august", "september", "october", "november", "december"
 )
 
-// Moves Citegeist's parsed dates into the reference's `fields` dictionary.
-// Each date field `X` is stored as `parsed-X`, alongside parsed name fields.
+// Moves Citegeist's parsed dates into the reference's `parsed` dictionary.
 //
 // -> dictionary
 #let preprocess-reference-dates(reference) = {
+  let parsed = (:) + reference.at("parsed", default: (:))
   let parsed-dates = reference.at("parsed_dates", default: none)
   if parsed-dates != none {
     for (field, date) in parsed-dates {
-      reference.fields.insert("parsed-" + field, date)
+      parsed.insert(field, date)
     }
-    reference.remove("parsed_dates")
   }
 
-  reference
+  let ret = reference + (parsed: parsed)
+  ret.remove("parsed_dates")
+  ret
 }
 
 // Looks up a parsed date on a reference, respecting field suppression.
 //
 // The `field` argument is the raw BibLaTeX field name, such as `date` or
-// `origdate`. The corresponding parsed value is read from `parsed-X` in the
-// reference's `fields` dictionary.
+// `origdate`. The corresponding parsed value is read from `reference.parsed`.
 //
 // -> dictionary | none
 #let get-date(reference, field, options: (:)) = {
@@ -31,7 +31,7 @@
   if field in options.at("suppressed-fields", default: ()) {
     none
   } else {
-    reference.fields.at("parsed-" + field, default: none)
+    reference.at("parsed", default: (:)).at(field, default: none)
   }
 }
 
@@ -237,6 +237,7 @@
   let kind = date.kind
   let start = date-start(date)
   let end = date-end(date)
+
   let rendered = if kind == "at" {
     if start == none {
       options.bibstring.nodate
@@ -264,6 +265,7 @@
   if date.approximate {
     rendered = default-format-date-approximate(rendered, field-name, options)
   }
+
   if date.uncertain {
     rendered = default-format-date-uncertain(rendered, field-name, options)
   }

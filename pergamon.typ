@@ -536,14 +536,16 @@ contained in a single bibliography entry and are explained in detail in @sec:ref
 Implementing a citation style is a little more involved, because a citation style consists of three different
 functions:
 
-- The _label generator_ is passed as an argument to `print-bibliography`. It is a function that receives
-  a reference dictionary and the bibliography position as arguments and is expected to return an array of
-  length two. Its first element is the bib entry's _label_; it is stored under the `label` field of the
-  reference dictionary and can contain any information that your style finds useful. The second element
-  is a string summarizing the contents of the label. It is used to recognize when two bib entries have the
-  same label and therefore need an "extradate" to make it unique, e.g. the letter "a" in a citation string like
-  "Smith et al. (2025a)". It is up to your style to ensure that entries with the same label also have the same
-  string summary.
+#llm-content[
+- The _label generator_ is passed as an argument to `print-bibliography`. It
+  receives a reference dictionary and the bibliography position and returns
+  `(style-data, label-key)`. `style-data` must be a dictionary. It is stored as
+  `reference.style` and is private to the matching citation formatter and
+  reference labeler. `label-key` must be a string. It is stored as
+  `reference.derived.label_key` and shared code uses it for label sorting and
+  collision detection. References with the same label key receive an
+  `extradate`, such as the letter "a" in "Smith et al. (2025a)".
+]
 
 - The _reference labeler_ is passed as an argument to `format-reference`. It receives a reference
   dictionary and the bibliography position as arguments and returns content. If this content is not `none`,
@@ -560,9 +562,12 @@ functions:
   dictionary (cf. "Citation options" in @sec:builtin-citation-styles). See the `format-citation` argument
   of the `refsection` function in @sec:package:main for details on the citation specifications.
 
-Note that the label information that the label generator produces will be stored in the `label` field of the
-reference dictionary. When the reference labeler and the citation formatter are called, the `label` information
-will still be available, allowing you to precompute any information you find useful.
+#llm-content[
+The dictionary produced by the label generator remains available as
+`reference.style` when the reference labeler and citation formatter are called.
+It is an opaque handoff between those separate style functions; other code
+should not inspect its keys.
+]
 
 
 
@@ -829,7 +834,7 @@ citations in blue, I could write:
 #zebraw(lang: false,
 ```typ
 #show link: it => if-citation(it, value => {
-  if "Koller" in family-names(value.reference.fields.parsed-author) {
+  if "Koller" in family-names(value.reference.parsed.author) {
     set text(fill: green)
     it
   } else {
@@ -963,11 +968,11 @@ For example, the code below includes the `origdate` if it is defined and renders
 #zebraw(lang: false,
 ```typ
 #let year(reference, field) = {
-  str(reference.fields.at("parsed-" + field).start.year)
+  str(reference.parsed.at(field).start.year)
 }
 
 #let orig-and-pub-date(date, reference, field-name, options) = {
-  if field-name == "date" and "parsed-origdate" in reference.fields {
+  if field-name == "date" and "origdate" in reference.parsed {
     year(reference, "origdate") + "/" + year(reference, "date")
   } else {
     default-format-date(date, reference, field-name, options)
@@ -1071,6 +1076,97 @@ both together should still be done in four iterations.
 These are typically consistent with those that #biblatex makes (see Chapter 2 "Database Guide"
 in the #biblatex documentation), but some of them are worth discussing.
 
+== Reference dictionaries
+<sec:reference>
+
+#llm-content[
+The central data structure in #bibtypst is the _reference dictionary_, which
+represents one bibliography entry. #link("https://typst.app/universe/package/citegeist/")[Citegeist]
+creates the initial dictionary from a #bibtex file; #bibtypst then normalizes
+parsed values and adds derived and style-specific information.
+
+The top-level `entry_key` and `entry_type` identify the entry. The remaining
+data is organized by ownership:
+
+- `fields` contains the raw bibliography fields. This includes standard fields
+  such as `author` and `title`, less common standard fields such as `keywords`,
+  and arbitrary custom fields such as `award`.
+- `parsed` contains Citegeist's parsed values under their logical field names.
+  For example, `parsed.author` is an array of name-part dictionaries and
+  `parsed.date` is a parsed date dictionary.
+- `derived` contains reusable values computed by #bibtypst. `labelname` and
+  `labeltitle` record both a selected `value` and its source field. `sorting`
+  contains cached sorting values. `label_key` is the string used for generated
+  label sorting and collision detection, and `extradate` is the zero-based
+  collision number when one is needed.
+- `style` is an opaque dictionary owned by the active citation style. Its keys
+  are interpreted only by the matching citation formatter and reference
+  labeler. The value of `style` is always a dictionary, but different styles
+  may use different keys.
+
+The raw bibliography fields `label` and `shorthand` stay under `fields`. They
+are input data and are distinct from the generated, style-private dictionary at
+the top-level `style` key.
+
+Code that formats a logical field should normally use `printfield`. For parsed
+names and dates, `printfield(reference, "author", options)` and
+`printfield(reference, "date", options)` automatically use `parsed.author` and
+`parsed.date`; there are no separate public `parsed-author` or `parsed-date`
+field names.
+]
+
+#llm-content[
+#figure(
+zebraw(lang: false,
+```json
+(
+  entry_type: "inproceedings",
+  entry_key: "bender20:_climb_nlu",
+  fields: (
+    author: "Emily M. Bender and Alexander Koller",
+    award: "Best theme paper",
+    booktitle: "Proceedings of the 58th Annual Meeting of the Association
+                for Computational Linguistics (ACL)",
+    doi: "10.18653/v1/2020.acl-main.463",
+    keywords: "highlight",
+    title: "Climbing towards NLU: On Meaning, Form, and Understanding
+            in the Age of Data",
+    year: "2020",
+  ),
+  parsed: (
+    author: (
+      (given: "Emily M.", family: "Bender", prefix: "", suffix: ""),
+      (given: "Alexander", family: "Koller", prefix: "", suffix: ""),
+    ),
+    date: (
+      kind: "at",
+      uncertain: false,
+      approximate: false,
+      start: (year: 2020),
+    ),
+  ),
+  derived: (
+    labelname: (value: (/* parsed author names */), source: "author"),
+    labeltitle: (value: "Climbing towards NLU: On Meaning, Form, and
+                        Understanding in the Age of Data", source: "title"),
+    sorting: (
+      by_name_field: (author: "Bender,Emily M. Koller,Alexander"),
+      name_key: "Bender,Emily M. Koller,Alexander",
+    ),
+    label_key: "Bender and Koller 2020",
+  ),
+  style: (
+    left_label: "Bender and Koller",
+    label_date: "2020",
+    extradate: none,
+  ),
+)
+```),
+placement: top,
+caption: [Example of an augmented reference dictionary.])
+<fig:reference-dict>
+]
+
 == Dates
 <sec:dates>
 
@@ -1080,12 +1176,11 @@ that #link("https://typst.app/universe/package/citegeist/")[citegeist] exposes f
 the Typst #link("https://github.com/typst/biblatex")[biblatex] crate, which parses #biblatex date fields almost perfectly.
 
 #llm-content[
-Parsed dates are available in the `fields` part of the
-#link(<sec:reference>)[reference dictionary] (see @fig:reference-dict), alongside
-parsed names. The standard keys are `parsed-date`, `parsed-eventdate`,
-`parsed-origdate`, and `parsed-urldate`, when the corresponding fields are
-defined by the bibliography data. The original raw fields remain available
-without the `parsed-` prefix.
+Parsed dates are available in the `parsed` part of the
+#link(<sec:reference>)[reference dictionary] (see @fig:reference-dict). The
+standard keys are `date`, `eventdate`, `origdate`, and `urldate`, when the
+corresponding fields are defined. The original strings remain available under
+the same keys in `fields`.
 ]
 
 A parsed date contains a `kind` field (`"at"`, `"before"`, `"after"`, or `"between"`),
@@ -1130,82 +1225,6 @@ By default, `n` ignores prefixes, so `van Gennep` sorts under `Gennep`. Pass `us
 
 Let's now go through the detailed documentation of all the functions and data structures
 that #bibtypst exposes to you.
-
-== Reference dictionaries
-<sec:reference>
-
-The central data structure that #bibtypst manages is the _reference dictionary_. This is a dictionary
-as shown in @fig:reference-dict; its purpose is to represent all information about a single bib entry.
-It is obtained by parsing a #bibtex file using #link("https://typst.app/universe/package/citegeist/")[citegeist]
-and then enriching it with some extra information from within #bibtypst.
-
-From the perspective of a style developer, the most important part of the reference dictionary is
-the `fields` part, which contains the fields of the #bibtex entry. In the example, the #bibtex entry defined
-a number of standard #bibtex fields, such as `author` and `title`; it also defines some lesser-known
-fields that are standard in #bibtex, such as `keywords`; and it also has extra fields, such as `award`.
-The reference dictionary makes all of these #bibtex fields available to you.
-
-The keys `entry_type` and `entry_key` at the top of @fig:reference-dict also come from the #bibtex file;
-they represent the key and entry type of the #bibtex entry. In addition, #bibtypst preprocesses the reference
-dictionary and adds some fields of its own.
-
-- The `label` and `label-repr` fields store the output of the `label-generator` call.
-
-#llm-content[
-- The `parsed-X` fields contain parsed name or date information. For instance,
-  `parsed-author` represents the outcome of parsing the names in the `author`
-  field. It consists of an array of _name-part dictionaries_, which map the keys
-  `given` and `family` (aka "first" and "last" names) to the parts of that
-  author's name. `parsed-date` contains the canonical parsed representation of
-  the publication date.
-]
-
-- The `sortstr-author` field concatenates the author names, family-name first. It is used when sorting references
-  in a bibliography using the `n` identifier.
-
-The preprocessing happens relatively early, so the code in a reference or citation style can rely on the presence
-of these fields in the reference dictionary.
-
-
-#figure(
-zebraw(lang: false,
-```json
-(
-  entry_type: "inproceedings",
-  entry_key: "bender20:_climb_nlu",
-  fields: (
-    parsed-date: (
-      kind: "at",
-      uncertain: false,
-      approximate: false,
-      start: (year: 2020),
-    ),
-    author: "Emily M. Bender and Alexander Koller",
-    award: "Best theme paper",
-    booktitle: "Proceedings of the 58th Annual Meeting of the Association
-                for Computational Linguistics (ACL)",
-    doi: "10.18653/v1/2020.acl-main.463",
-    keywords: "highlight",
-    title: "Climbing towards NLU: On Meaning, Form, and Understanding
-            in the Age of Data",
-    year: "2020",
-    parsed-author: (
-      (given: "Emily M.", family: "Bender", prefix: "", suffix: ""),
-      (given: "Alexander", family: "Koller", prefix: "", suffix: ""),
-    ),
-    sortstr-author: "Bender,Emily M. Koller,Alexander",
-    parsed-editor: none,
-    parsed-translator: none,
-  ),
-  label: ("Bender and Koller", "2020"),
-  label-repr: "Bender and Koller 2020",
-)
-```),
-placement: top,
-caption: [Example of a reference dictionary.])
- <fig:reference-dict>
-
-
 
 == Main functions
 <sec:package:main>

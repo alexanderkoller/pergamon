@@ -100,29 +100,29 @@
 
 #context {
   let refs = bibliography.get()
-  let ref = key => preprocess-reference(refs.at(key), ("author",), ("author",))
+  let ref = key => preprocess-reference(refs.at(key), ("author",))
 
   let default-style = format-citation-authoryear()
   let default-label = key => (default-style.label-generator)(0, ref(key)).first()
 
-  assert.eq(("Doe", "2020", none), default-label("year-only"))
-  assert.eq(("Month", "Mar. 2020", none), default-label("year-month"))
-  assert.eq(("Nodate", "n.d.", none), default-label("no-date"))
-  assert.eq(("Approx", "ca. 2024", none), default-label("approx-date"))
-  assert.eq(("Before", "ca. July 32 BCE?", none), default-label("bce-date"))
+  assert.eq((left_label: "Doe", label_date: "2020", extradate: none), default-label("year-only"))
+  assert.eq((left_label: "Month", label_date: "Mar. 2020", extradate: none), default-label("year-month"))
+  assert.eq((left_label: "Nodate", label_date: "n.d.", extradate: none), default-label("no-date"))
+  assert.eq((left_label: "Approx", label_date: "ca. 2024", extradate: none), default-label("approx-date"))
+  assert.eq((left_label: "Before", label_date: "ca. July 32 BCE?", extradate: none), default-label("bce-date"))
 
   let year-month-style = format-citation-authoryear(format-date: year-month-label-date)
   let year-month-label = key => (year-month-style.label-generator)(0, ref(key)).first()
 
-  assert.eq(("Doe", "2020", none), year-month-label("year-only"))
-  assert.eq(("Month", "2020-03", none), year-month-label("year-month"))
-  assert.eq(("Nodate", "n.d.", none), year-month-label("no-date"))
+  assert.eq((left_label: "Doe", label_date: "2020", extradate: none), year-month-label("year-only"))
+  assert.eq((left_label: "Month", label_date: "2020-03", extradate: none), year-month-label("year-month"))
+  assert.eq((left_label: "Nodate", label_date: "n.d.", extradate: none), year-month-label("no-date"))
 
   let origdate-style = format-citation-authoryear(format-date: origdate-label-date)
   let origdate-label = key => (origdate-style.label-generator)(0, ref(key)).first()
 
-  assert.eq(("Smith", "2020", none), origdate-label("smith-pub"))
-  assert.eq(("Smith", "1920/2020", none), origdate-label("smith-orig"))
+  assert.eq((left_label: "Smith", label_date: "2020", extradate: none), origdate-label("smith-pub"))
+  assert.eq((left_label: "Smith", label_date: "1920/2020", extradate: none), origdate-label("smith-orig"))
 
   let by-key(entries, key) = entries.find(entry => entry.entry_key == key)
   let sort-by-key = entry => entry.entry_key
@@ -134,8 +134,8 @@
     0,
   )
 
-  assert.eq(("Smith", "2020", "a"), by-key(default-deduped, "smith-orig").label)
-  assert.eq(("Smith", "2020", "b"), by-key(default-deduped, "smith-pub").label)
+  assert.eq((left_label: "Smith", label_date: "2020", extradate: "a"), by-key(default-deduped, "smith-orig").style)
+  assert.eq((left_label: "Smith", label_date: "2020", extradate: "b"), by-key(default-deduped, "smith-pub").style)
 
   let origdate-deduped = label-sort-deduplicate(
     ("smith-orig", "smith-orig-copy", "smith-pub").map(ref),
@@ -144,7 +144,7 @@
     0,
   )
 
-  assert.eq(("Smith", "1920/2020", "a"), by-key(origdate-deduped, "smith-orig").label)
-  assert.eq(("Smith", "1920/2020", "b"), by-key(origdate-deduped, "smith-orig-copy").label)
-  assert.eq(("Smith", "2020", none), by-key(origdate-deduped, "smith-pub").label)
+  assert.eq((left_label: "Smith", label_date: "1920/2020", extradate: "a"), by-key(origdate-deduped, "smith-orig").style)
+  assert.eq((left_label: "Smith", label_date: "1920/2020", extradate: "b"), by-key(origdate-deduped, "smith-orig-copy").style)
+  assert.eq((left_label: "Smith", label_date: "2020", extradate: none), by-key(origdate-deduped, "smith-pub").style)
 }

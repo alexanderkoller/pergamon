@@ -100,6 +100,11 @@
       if j < chars.len() {
         let field = chars.slice(i + 1, j).join("")
         if field in name-format-fields {
+          // Keep leading text even when the first name part is empty.
+          if tokens.len() == 0 and literal.len() > 0 {
+            tokens.push(literal.join(""))
+            literal = ()
+          }
           tokens.push((field: field, prefix: literal.join("")))
           literal = ()
           i = j + 1
@@ -133,7 +138,7 @@
 /// the returned dictionary puts the token array under `*`.
 ///
 /// ```typ
-/// let parsed-format = parse-name-format-option("{family}, {given}")
+/// let parsed-format = parse-name-format("{family}, {given}")
 /// format-name(name-parts, "author", parsed-format)
 /// ```
 ///
@@ -162,13 +167,10 @@
 
 #let render-name-format(format, name-parts-dict) = {
   let buffer = ()
-  let emitted = false
+  let emitted-part = false
   for token in format {
     if type(token) == str {
-      if token != "" {
-        buffer.push(token)
-        emitted = true
-      }
+      buffer.push(token)
     } else {
       let value = if token.field == "g" {
         name-initial(name-parts-dict, "given", initials-key: "given-initials")
@@ -183,12 +185,11 @@
       }
 
       if value != "" {
-        if emitted {
+        if emitted-part {
           buffer.push(token.prefix)
-        } else {
-          emitted = true
         }
         buffer.push(value)
+        emitted-part = true
       }
     }
   }
@@ -196,26 +197,30 @@
   buffer.join("")
 }
 
-// Parses the name lists for the given name-fields. Returns a reference dictionary
-// that has been enriched with "parsed-X" fields, for all X in name-fields.
-#let parse-reference-names(reference, name-fields, use-prefix-in-sorting: false) = {
-  for field in name-fields {
-    if field in reference.parsed_names {
-      let parsed-names = reference.parsed_names.at(field)
-      let lastname-first = parsed-names.map(it => sort-name(it, use-prefix-in-sorting: use-prefix-in-sorting)).join(" ")
-      reference.fields.insert("parsed-" + field, parsed-names)
-      reference.fields.insert("sortstr-" + field, lastname-first)
-      // sortstr fields are needed to perform efficient sorting on the "n" key
-    } else {
-      reference.fields.insert("parsed-" + field, none)
-    }
+// Normalizes Citegeist's parsed name lists into `reference.parsed` and
+// precomputes per-field name sorting keys in `reference.derived.sorting`.
+#let parse-reference-names(reference, use-prefix-in-sorting: false) = {
+  let parsed = (:) + reference.at("parsed", default: (:))
+  let derived = (:) + reference.at("derived", default: (:))
+  let previous-sorting = derived.at("sorting", default: (:))
+  let by-name-field = (:) + previous-sorting.at("by_name_field", default: (:))
+
+  for (field, parsed-names) in reference.at("parsed_names", default: (:)) {
+    parsed.insert(field, parsed-names)
+    by-name-field.insert(
+      field,
+      parsed-names.map(it => sort-name(it, use-prefix-in-sorting: use-prefix-in-sorting)).join(" "),
+    )
   }
 
-  return reference
+  derived.insert("sorting", previous-sorting + (by_name_field: by-name-field))
+  let ret = reference + (parsed: parsed, derived: derived, style: (:))
+  ret.remove("parsed_names")
+  ret
 }
 
 /// Extracts the list of family names from the list of name-part dictionaries.
-/// For instance, the `parsed-author` entry of the example in @fig:reference-dict
+/// For instance, the `reference.parsed.author` entry of the example in @fig:reference-dict
 /// will be mapped to the array `("Bender", "Koller")`.
 ///
 /// Warning: this is a convenience helper for simple family-name extraction and

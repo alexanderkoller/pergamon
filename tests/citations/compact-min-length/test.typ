@@ -11,7 +11,7 @@
 #let refs(..indices) = {
   indices.pos().map(ix => (
     "ref-" + str(ix),
-    (reference: (label: (ix, "{}"))),
+    (reference: (style: (kind: "number", index: ix, format-string: "{}"))),
   ))
 }
 

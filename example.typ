@@ -76,7 +76,7 @@
 // and all other links in blue.
 #show link: set text(fill: blue) // for links that are not citations
 #show link: it => if-citation(it, value => {
-  if "Koller" in family-names(value.reference.fields.parsed-author) {
+  if "Koller" in family-names(value.reference.parsed.author) {
     // links that are citations to my own papers
     set text(fill: green.darken(20%))
     it

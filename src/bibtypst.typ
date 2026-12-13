@@ -228,7 +228,7 @@
 /// #zebraw(lang: false,
 /// ```typ
 /// #show link: it => if-citation(it, value => {
-///    if "Koller" in family-names(value.reference.fields.parsed-author) {
+///    if "Koller" in family-names(value.reference.parsed.author) {
 ///      set text(fill: green)
 ///      it
 ///    } else {
@@ -620,11 +620,7 @@
       let extract-date(reference) = {
         let date = get-date(reference, "date")
         let year = if date != none { date-year(date) } else { none }
-        if year != none {
-          year
-        } else {
-          0
-        }
+        if year != none { year } else { 0 }
       }
 
       if i+1 < sorting-string.len() and sorting-string.at(i+1) == "d" {
@@ -647,15 +643,21 @@
       }
     } else if sort-key == "n" {
       // author name
-      reference => reference.fields.at("sortstr", default: reference.entry_key)
+      reference => reference.derived.sorting.at("name_key", default: reference.entry_key)
     } else if sort-key == "t" {
       // paper title
       reference => {
-        for fieldname in ("sorttitle", "labeltitle", "title") {
-          let value = fd(reference, fieldname, (:))
-          if value != none {
-            return value.trim()
-          }
+        let sorttitle = fd(reference, "sorttitle", (:))
+        if sorttitle != none {
+          return sorttitle.trim()
+        }
+        let labeltitle = reference.derived.at("labeltitle", default: none)
+        if labeltitle != none {
+          return labeltitle.value.trim()
+        }
+        let title = fd(reference, "title", (:))
+        if title != none {
+          return title.trim()
         }
         reference.entry_key
       }
@@ -663,7 +665,7 @@
       // volume
       reference => if "volume" in reference.fields { reference.fields.volume } else { "ZZZZZZZZZZ" }
     } else if sort-key == "a" {
-      reference => if "label-repr" in reference { reference.label-repr } else if "label" in reference { str(reference.label) } else { "ZZZZZZZZZ" }
+      reference => reference.derived.at("label_key", default: "ZZZZZZZZZ")
     } else {
       panic(strfmt("Sorting key {} is not implemented yet.", sort-key))
     }
@@ -678,13 +680,19 @@
 // Generate labels for the references, add extradates to distinguish them where
 // necessary, and return the sorted bibliography.
 #let label-sort-deduplicate(bibl-unsorted, label-generator, sorting-function, start-index) = {
-  // Generate preliminary labels; note that the indices we pass to label-generator
-  // are meaningless at this point, but they are guaranteed to be all different.
+  // Generate preliminary labels. These indices are provisional; shorthand
+  // entries do not consume a numeric slot.
   let preliminary-index = start-index
   for (index, reference) in bibl-unsorted.enumerate() {
-    let (lbl, lbl-repr) = label-generator(preliminary-index, reference)
-    bibl-unsorted.at(index).insert("label", lbl)
-    bibl-unsorted.at(index).insert("label-repr", lbl-repr)
+    let (style-data, label-key) = label-generator(preliminary-index, reference)
+    if type(style-data) != dictionary {
+      panic("A label generator must return a dictionary as its first result.")
+    }
+    if type(label-key) != str {
+      panic("A label generator must return a string as its second result.")
+    }
+    bibl-unsorted.at(index).insert("style", style-data)
+    bibl-unsorted.at(index).derived.insert("label_key", label-key)
     if fd(reference, "shorthand", (:)) == none {
       preliminary-index += 1
     }
@@ -692,15 +700,15 @@
 
   // Sort and collect label collisions
   let sorted = bibl-unsorted.sorted(key: sorting-function)
-  let sorted-labeled = sorted.enumerate().map(pair => (pair.at(1).at("label-repr"), pair.at(0)))
-  let grouped = collect-deduplicate(sorted-labeled) // dict label-repr => list(reference-index)
+  let sorted-labeled = sorted.enumerate().map(pair => (pair.at(1).derived.label_key, pair.at(0)))
+  let grouped = collect-deduplicate(sorted-labeled) // dict label key => list(reference-index)
 
   // Add extradates where needed
   for (lbl-repr, indices) in grouped {
     if indices.len() > 1 {
       let extradate = 0
       for ix in indices {
-        sorted.at(ix).at("fields").insert("extradate", extradate)
+        sorted.at(ix).derived.insert("extradate", extradate)
         extradate += 1
       }
     }
@@ -709,9 +717,15 @@
   // Generate final labels
   let final-index = start-index
   for (index, reference) in sorted.enumerate() {
-    let (lbl, lbl-repr) = label-generator(final-index, reference)
-    sorted.at(index).insert("label", lbl)
-    sorted.at(index).insert("label-repr", lbl-repr)
+    let (style-data, label-key) = label-generator(final-index, reference)
+    if type(style-data) != dictionary {
+      panic("A label generator must return a dictionary as its first result.")
+    }
+    if type(label-key) != str {
+      panic("A label generator must return a string as its second result.")
+    }
+    sorted.at(index).insert("style", style-data)
+    sorted.at(index).derived.insert("label_key", label-key)
     if fd(reference, "shorthand", (:)) == none {
       final-index += 1
     }
@@ -720,29 +734,25 @@
   return sorted
 }
 
-// order in which sortstr fields are used for "n" sorting
-#let namefield-sort-order = ("sortstr-sortname", "sortstr-author", "sortstr-editor", "sortstr-translator")
+// order in which parsed name fields are used for "n" sorting
+#let namefield-sort-order = ("sortname", "author", "editor", "translator")
 
 #let populate-labelname(ref, labelname-fields) = {
   let labelname-field = fd(ref, "labelnamefield", (:))
   if labelname-field != none {
     // if labelnamefield specified, try to populate labelname from it
-    let parsed-fieldname = "parsed-" + labelname-field
-    let value = fd(ref, parsed-fieldname, (:))
+    let value = ref.parsed.at(labelname-field, default: none)
     if value != none {
-      ref.fields.insert("labelname", value)
-      ref.fields.insert("labelnamesource", labelname-field)
+      ref.derived.insert("labelname", (value: value, source: labelname-field))
     }
   }
 
-  if fd(ref, "labelname", (:)) == none {
+  if "labelname" not in ref.derived {
     // if populating from labelnamefield didn't work, try the labelname-fields
     for fieldname in labelname-fields {
-      let parsed-fieldname = "parsed-" + fieldname
-      let value = fd(ref, parsed-fieldname, (:))
+      let value = ref.parsed.at(fieldname, default: none)
       if value != none {
-        ref.fields.insert("labelname", value)
-        ref.fields.insert("labelnamesource", fieldname)
+        ref.derived.insert("labelname", (value: value, source: fieldname))
         break
       }
     }
@@ -756,17 +766,15 @@
   if labeltitle-field != none {
     let value = fd(ref, labeltitle-field, (:))
     if value != none {
-      ref.fields.insert("labeltitle", value)
-      ref.fields.insert("labeltitlesource", labeltitle-field)
+      ref.derived.insert("labeltitle", (value: value, source: labeltitle-field))
     }
   }
 
-  if fd(ref, "labeltitle", (:)) == none {
+  if "labeltitle" not in ref.derived {
     for fieldname in labeltitle-fields {
       let value = fd(ref, fieldname, (:))
       if value != none {
-        ref.fields.insert("labeltitle", value)
-        ref.fields.insert("labeltitlesource", fieldname)
+        ref.derived.insert("labeltitle", (value: value, source: fieldname))
         break
       }
     }
@@ -776,34 +784,43 @@
 }
 
 #let populate-sortstr(ref) = {
+  let sorting = ref.derived.sorting
+  let by-name-field = sorting.by_name_field
   for fieldname in namefield-sort-order {
-    let value = fd(ref, fieldname, (:))
+    let value = by-name-field.at(fieldname, default: none)
     if value != none {
-      ref.fields.insert("sortstr", value)
+      sorting.insert("name_key", value)
       break
     }
   }
 
-  if fd(ref, "sortstr", (:)) == none {
-    for fieldname in ("sorttitle", "labeltitle", "title", "label", "shorthand") {
-      let value = fd(ref, fieldname, (:))
+  if "name_key" not in sorting {
+    let labeltitle = ref.derived.at("labeltitle", default: none)
+    for fieldname in ("sorttitle", "title", "label", "shorthand") {
+      let value = if fieldname == "title" and labeltitle != none {
+        labeltitle.value
+      } else {
+        fd(ref, fieldname, (:))
+      }
       if value != none {
-        ref.fields.insert("sortstr", value)
+        sorting.insert("name_key", value)
         break
       }
     }
   }
 
-  if fd(ref, "sortstr", (:)) == none {
-    ref.fields.insert("sortstr", ref.entry_key)
+  if "name_key" not in sorting {
+    sorting.insert("name_key", ref.entry_key)
   }
 
+  ref.derived.insert("sorting", sorting)
   ref
 }
 
-#let preprocess-reference(reference, name-fields, labelname-fields, labeltitle-fields: ("shorttitle", "title", "maintitle"), use-prefix-in-sorting: false) = {
-  let ref = parse-reference-names(reference, name-fields, use-prefix-in-sorting: use-prefix-in-sorting)
+#let preprocess-reference(reference, labelname-fields, labeltitle-fields: ("shorttitle", "title", "maintitle"), use-prefix-in-sorting: false) = {
+  let ref = parse-reference-names(reference, use-prefix-in-sorting: use-prefix-in-sorting)
   ref = preprocess-reference-dates(ref)
+  ref.insert("style", (:))
 
   ref = populate-labelname(ref, labelname-fields)
   ref = populate-labeltitle(ref, labeltitle-fields)
@@ -849,9 +866,9 @@
     /// The label generator that should be used to generate label information
     /// for a reference. This is a function that takes
     /// the reference dictionary and the reference's index in the sorted bibliography as input and returns
-    /// an array `(label, label-repr)`, where `label` can be anything the style finds
-    /// useful for generating the citations and `label-repr` is a string representation
-    /// of the label. These string representations are used to detect label collisions,
+    /// an array `(style-data, label-key)`, where `style-data` is a dictionary whose
+    /// contents are private to the cooperating citation and reference styles, and
+    /// `label-key` is a string. Label keys are used to detect label collisions,
     /// which cause the generation of extradates.
     ///
     /// The default implementation simply returns a number that is guaranteed to be
@@ -863,7 +880,7 @@
     /// A style can decide whether it wants to print labels through its `format-reference`
     /// function.
     ///
-    /// Note that `label-repr` _must_ be a `str`.
+    /// Note that `style-data` _must_ be a dictionary and `label-key` _must_ be a string.
     ///
     /// You can pass the value `auto` instead of a function. In this case,
     /// `print-bibliography` will look up the label generator from the
@@ -888,7 +905,7 @@
     /// - `y`: the year in which the paper was published; write `yd` for descending order
     /// - `d`: the date on which the paper was published; write `dd` for descending order
     /// - `v`: volume, if defined
-    /// - `a`: the contents of the `label` field (if defined); for the `alphabetic` style, this amounts to the alphabetic paper key
+    /// - `a`: `reference.derived.label_key`; for the `alphabetic` style, this amounts to the alphabetic paper key
     ///
     /// For instance, `"nydt"` sorts the references first by author name, then by descending year, then by title.
     ///
@@ -961,38 +978,6 @@
     /// -> bool
     outlined: true,
 
-    /// #bibtex fields that contain names and should be parsed as such. For each `X` in this array,
-    /// #bibtypst will enrich the reference dictionary with a field `parsed-X` that contains an array of
-    /// name-part dictionaries, such as `("family": "Smith", "given": "John")`. See
-    /// @sec:reference for an example.
-    ///
-    /// If the field `X` is not defined in the #bibtex entry, #bibtypst will still insert
-    /// a field `parsed-X`; in this case, it will have the value `none`.
-    ///
-    /// Note that to fully replicate the options `useauthor` / `useeditor` / `usetranslator`
-    /// in #biblatex, you will need to both (a) specify the corresponding option in @format-reference
-    /// and (b) remove the field from the `name-fields` parameter here. This is because
-    /// `name-fields` is used to determine the reference's `labelname`, long before `format-reference`
-    /// gets to typeset the reference itself.
-    ///
-    /// -> array
-    name-fields: ("afterword",
-        "annotator",
-        "author",
-        "bookauthor",
-        "commentator",
-        "editor",
-        "editora",
-        "editorb",
-        "editorc",
-        "foreword",
-        "holder",
-        "introduction",
-        "shortauthor",
-        "shorteditor",
-        "sortname",
-        "translator"),
-
     /// #bibtex fields that will be considered when determining the entry's labelname.
     /// The labelname is the field that will be used when generating the labels for
     /// the _authoryear_ and _alphabetic_ citation styles. Labelnames are computed as follows:
@@ -1001,10 +986,11 @@
     ///   #bibtex field specified under `labelnamefield` is used.
     /// - Otherwise, the first field name in `labelname-fields` that is defined in the
     ///   #bibtex entry is used.
-    /// - If none of these fields is defined, #pergamon will throw an error.
+    /// - If none of these fields is defined, the reference has no labelname and
+    ///   the citation style may fall back to a label, title, or entry key.
     ///
-    /// In either of these cases, the name of the #bibtex field from which the labelname
-    /// is taken is stored in the #bibtex field `labelnamesource`.
+    /// On success, the parsed name value and source field are stored together in
+    /// `reference.derived.labelname` as `(value: ..., source: ...)`.
     ///
     /// #pergamon assumes that the labelname field contains a list of names.
     ///
@@ -1081,7 +1067,7 @@
     if style != none {
       style.at("label-generator")
     } else {
-      (index, reference) => (index + 1, str(index + 1))
+      (index, reference) => ((value: index + 1), str(index + 1))
     }
   } else {
     label-generator
@@ -1107,7 +1093,7 @@
   if show-all {
     for reference in bib.values() {
       if lower(reference.entry_type) != "xdata" {
-        let ref = preprocess-reference(reference, name-fields, labelname-fields, labeltitle-fields: labeltitle-fields, use-prefix-in-sorting: use-prefix-in-sorting)
+        let ref = preprocess-reference(reference, labelname-fields, labeltitle-fields: labeltitle-fields, use-prefix-in-sorting: use-prefix-in-sorting)
         bibl-unsorted.push(ref)
       }
     }
@@ -1118,7 +1104,7 @@
       if key in bib { // skip references to labels that are not bib keys
         let bib-entry = bib.at(key)
         if lower(bib-entry.entry_type) != "xdata" {
-          bib-entry = preprocess-reference(bib-entry, name-fields, labelname-fields, labeltitle-fields: labeltitle-fields, use-prefix-in-sorting: use-prefix-in-sorting)
+          bib-entry = preprocess-reference(bib-entry, labelname-fields, labeltitle-fields: labeltitle-fields, use-prefix-in-sorting: use-prefix-in-sorting)
           bibl-unsorted.push(bib-entry)
         }
       }

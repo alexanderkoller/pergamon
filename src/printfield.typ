@@ -1,5 +1,5 @@
 #import "@preview/nth:1.0.1": *
-#import "bib-util.typ": fd, ifdef, concatenate-names
+#import "bib-util.typ": fd, field-aliases, ifdef, concatenate-names
 #import "templating.typ": *
 #import "names.typ": format-name, is-andothers-name, parse-name-format
 #import "bib-util.typ": is-integer
@@ -48,17 +48,32 @@
   })
 }
 
-// Normalizes and optionally links a caller-provided title string.
-// If options.eval-mode is not `none`, the title string is first evaluated.
-// Then, if the reference defines a URL or DOI, the title is wrapped in
-// a `link`.
-#let link-title(reference, options, title) = {
+/// Evaluates a caller-provided title string and optionally links it to the entry.
+/// Content is passed through without evaluation.
+///
+/// -> str | content
+#let link-title(
+  /// The bibliography entry providing the link target.
+  /// -> dictionary
+  reference,
+  /// The reference style's evaluation and linking options.
+  /// -> dictionary
+  options,
+  /// The title to display.
+  /// -> str | content
+  title,
+) = {
   if options.eval-mode != none and type(title) == str {
     title = eval(title.trim(), mode: options.eval-mode, scope: options.eval-scope)
   } else if type(title) == str {
     title = title.trim()
   }
 
+  link-formatted-title(reference, options, title)
+}
+
+// Field formatters have already evaluated the title components.
+#let link-formatted-title(reference, options, title) = {
   if not options.link-titles {
     title
   } else if "doi" in reference.fields {
@@ -89,6 +104,18 @@
 
   let names = name-parts-array.map(d => format-name(d, name-type, options.name-format))
   concatenate-names(names, options: options, minnames: options.minnames, maxnames: options.maxnames, andothers: andothers)
+}
+
+#let parsed-name-fields = (
+  "afterword", "annotator", "author", "bookauthor", "commentator",
+  "editor", "editora", "editorb", "editorc", "foreword", "holder",
+  "introduction", "shortauthor", "shorteditor", "sortname", "translator",
+)
+
+#let parsed-date-fields = ("date", "eventdate", "origdate", "urldate")
+
+#let name-field-format(name-type) = {
+  (value, reference, field, options, style) => print-name(value, name-type, options)
 }
 
 #let default-field-formats = (
@@ -180,9 +207,7 @@
     [URL: #link(value, value)]
   },
 
-  "urldate": "parsed-urldate",
-
-  "parsed-urldate": (value, reference, field, options, style) => {
+  "urldate": (value, reference, field, options, style) => {
     spaces(
       options.bibstring.urlseen,
       (options.format-date)(value, reference, "urldate", options),
@@ -197,21 +222,15 @@
     spaces(value, options.bibstring.volumes)
   },
 
-  "date": "parsed-date",
-
-  "parsed-date": (value, reference, field, options, style) => {
+  "date": (value, reference, field, options, style) => {
     (options.format-date)(value, reference, "date", options)
   },
 
-  "eventdate": "parsed-eventdate",
-
-  "parsed-eventdate": (value, reference, field, options, style) => {
+  "eventdate": (value, reference, field, options, style) => {
     (options.format-date)(value, reference, "eventdate", options)
   },
 
-  "origdate": "parsed-origdate",
-
-  "parsed-origdate": (value, reference, field, options, style) => {
+  "origdate": (value, reference, field, options, style) => {
     (options.format-date)(value, reference, "origdate", options)
   },
 
@@ -223,23 +242,22 @@
     }
   },
 
-  "author": "parsed-author",
-
-  "parsed-author": (value, reference, field, options, style) => {
-    print-name(value, "author", options)
-  },
-
-  "editor": "parsed-editor",
-
-  "parsed-editor": (value, reference, field, options, style) => {
-    print-name(value, "editor", options)
-  },
-
-  "translator": "parsed-translator",
-
-  "parsed-translator": (value, reference, field, options, style) => {
-    print-name(value, "translator", options)
-  },
+  "afterword": name-field-format("afterword"),
+  "annotator": name-field-format("annotator"),
+  "author": name-field-format("author"),
+  "bookauthor": name-field-format("bookauthor"),
+  "commentator": name-field-format("commentator"),
+  "editor": name-field-format("editor"),
+  "editora": name-field-format("editora"),
+  "editorb": name-field-format("editorb"),
+  "editorc": name-field-format("editorc"),
+  "foreword": name-field-format("foreword"),
+  "holder": name-field-format("holder"),
+  "introduction": name-field-format("introduction"),
+  "shortauthor": name-field-format("shortauthor"),
+  "shorteditor": name-field-format("shorteditor"),
+  "sortname": name-field-format("sortname"),
+  "translator": name-field-format("translator"),
 
   "language": (value, reference, field, options, style) => {
     if value == none {
@@ -276,9 +294,10 @@
 
 /// Formats one field of a preprocessed reference.
 ///
-/// Field aliases are resolved before the value is read. For example, `author`
-/// resolves to `parsed-author`, and `date` resolves to `parsed-date`. The
-/// canonical formatter therefore receives the canonical field name and value.
+/// Recognized name and date fields are read from `reference.parsed`. Other
+/// fields are read from `reference.fields`, with ordinary BibLaTeX field aliases
+/// supported. Thus `author` and `date` format parsed values, while textual and
+/// numeric fields such as `title` and `volume` format their raw values.
 ///
 /// Returns `none` when the requested field is suppressed or its canonical value
 /// is absent.
@@ -289,7 +308,7 @@
   /// -> dictionary
   reference,
 
-  /// The raw or canonical field name to format.
+  /// The logical BibLaTeX field name to format.
   /// -> str
   field,
 
@@ -310,14 +329,15 @@
 
   let field-formats = options.at("field-formatters")
   let format = field-formats.at(field, default: none)
-
-  // resolve format aliases, e.g. "editor" to "parsed-editor"
-  while type(format) == str {
-    field = format
-    format = field-formats.at(field)
+  let parsed = reference.at("parsed", default: (:))
+  let derived = reference.at("derived", default: (:))
+  let value = if field in parsed-name-fields or field in parsed-date-fields {
+    parsed.at(field, default: none)
+  } else if field in reference.fields or field in field-aliases {
+    fd(reference, field, options)
+  } else {
+    derived.at(field, default: none)
   }
-
-  let value = fd(reference, field, options)
   if value == none {
     return none
   }
