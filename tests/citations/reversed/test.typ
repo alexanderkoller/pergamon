@@ -78,5 +78,5 @@
 
   to test \#129: #cite("bender20:_climb_nlu", "brownschmidt_2018_perspectivetaking", "test_entry2", "clls", "nodate", "xxxxx", "yyyy")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator, sorting: "n", reversed: true)
+  #print-bibliography(format-reference: fref, global-label-generator: fcite.global-label-generator, sorting: "n", reversed: true)
 ]

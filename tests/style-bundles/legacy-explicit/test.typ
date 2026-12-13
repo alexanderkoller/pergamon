@@ -22,5 +22,5 @@
 #refsection(format-citation: fcite.format-citation)[
   Article: #cite("doe2024")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography(format-reference: fref, global-label-generator: fcite.global-label-generator)
 ]

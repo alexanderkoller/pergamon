@@ -19,5 +19,5 @@
 #refsection(format-citation: fcite.format-citation)[
   Misc with howpublished: #cite("Ruwitch2025AISlop")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography(format-reference: fref, global-label-generator: fcite.global-label-generator)
 ]

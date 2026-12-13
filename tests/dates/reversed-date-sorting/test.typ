@@ -32,7 +32,7 @@
 
   #print-bibliography(
     format-reference: fref,
-    label-generator: fcite.label-generator,
+    global-label-generator: fcite.global-label-generator,
     sorting: "d",
     reversed: true,
   )
@@ -48,7 +48,7 @@
 
   #print-bibliography(
     format-reference: fref,
-    label-generator: fcite.label-generator,
+    global-label-generator: fcite.global-label-generator,
     sorting: "dd",
     reversed: true,
   )

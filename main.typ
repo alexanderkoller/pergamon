@@ -234,7 +234,7 @@
 
     // override the label-generator if you like -- here's how you get
     // numberings J01, J02, ... in the numeric style:
-    // label-generator: style.label-generator.with(format-string: "J{:02}")
+    // global-label-generator: style.global-label-generator.with(format-string: "J{:02}")
   )
 
   #print-bibliography(

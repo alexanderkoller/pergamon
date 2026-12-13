@@ -676,20 +676,20 @@
 }
 
 /// The _numeric_ citation style renders citations in a form like "[1]".
-/// The citation string is the position of the reference in the bibliography.
+/// Entries with a shorthand display it without consuming a number.
 /// See @fig:example-output
 /// for an example.
 ///
 /// The function `format-citation-numeric` returns a dictionary with keys
-/// `format-citation`, `label-generator`, and `reference-label`. You can use the values
+/// `format-citation`, `global-label-generator`, and `reference-label`. You can use the values
 /// under these keys as arguments to `refsection`, `print-bibliography`, and `format-reference`,
 /// respectively.
 ///
-/// Note that the `label-generator` of this citation style takes an optional argument
+/// Note that the `global-label-generator` of this citation style takes an optional argument
 /// `format-string` that controls how the numeric index (1, 2, 3, ...) is translated into
 /// the actual label. You can pass an oxifmt format string; by default it is `"{}"`, such that
 /// the index is rendered without any changes. If you want e.g. labels J01, J02, ...,
-/// you can pass `label-generator.with(format-string: "J{:02}")` to `print-bibliography`
+/// you can pass `global-label-generator.with(format-string: "J{:02}")` to `print-bibliography`
 /// instead. Note that the numeric citation style still assumes that the labels of all
 /// references are different; there is no support for extradates like in the authoryear style.
 /// Thus you should probably make sure that `{}` occurs in the format string somewhere.
@@ -749,8 +749,6 @@
       } else {
         let lbl = x.at(0) // str: label to link to (refid-key)
         let reference = x.at(1) // dict: augmented reference dictionary
-        // reference.reference.style: dictionary = first value from label-generator
-        // reference.reference.derived.label_key: str = second value from label-generator
 
         let label-data = reference.reference.style
         if label-data.kind == "shorthand" {
@@ -836,13 +834,19 @@
     }
   }
 
-  let label-generator(index, reference, format-string: "{}") = {
-    let shorthand = fd(reference, "shorthand", (:))
-    if shorthand != none {
-      ((kind: "shorthand", value: shorthand), shorthand)
-    } else {
-      ((kind: "number", index: index + 1, format-string: format-string), str(index + 1))
+  let global-label-generator(start-index, references, format-string: "{}") = {
+    let number = start-index
+    let labels = ()
+    for reference in references {
+      let shorthand = fd(reference, "shorthand", (:))
+      if shorthand != none {
+        labels.push(((kind: "shorthand", value: shorthand), shorthand))
+      } else {
+        number += 1
+        labels.push(((kind: "number", index: number, format-string: format-string), str(number)))
+      }
     }
+    (labels, number)
   }
 
   let reference-label(index, reference) = {
@@ -857,5 +861,5 @@
     }
   }
 
-  ("format-citation": list-formatter, "label-generator": label-generator, "reference-label": reference-label)
+  ("format-citation": list-formatter, "global-label-generator": global-label-generator, "reference-label": reference-label)
 }

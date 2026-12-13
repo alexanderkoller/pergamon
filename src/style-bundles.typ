@@ -1,3 +1,4 @@
+#import "bib-util.typ": style-generator
 #import "citation-styles.typ": format-citation-alphabetic, format-citation-authoryear, format-citation-numeric
 #import "reference-styles.typ": format-reference
 
@@ -14,7 +15,9 @@
   /// 
   /// Citation styles are triples of a label generator,
   /// a reference labeler, and a citation formatter, as
-  /// explained in @sec:custom-styles.
+  /// explained in @sec:custom-styles. Supply exactly one of
+  /// `label-generator` and `global-label-generator` in the citation style.
+  /// The bundle preserves that key.
   /// 
   /// -> function
   citation-factory, 
@@ -51,12 +54,13 @@
   (
     citation-style: fcite.format-citation,
     reference-style: fref,
-    label-generator: fcite.label-generator
+    ..style-generator(fcite)
   )
 }
 
 /// The _numeric_ style bundle, which combines
 /// the default reference style with the numeric citation style.
+/// Its `global-label-generator` assigns numbers only to entries without a shorthand.
 /// 
 /// -> dictionary
 #let numeric-style(

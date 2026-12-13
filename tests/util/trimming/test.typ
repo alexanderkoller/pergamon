@@ -26,5 +26,5 @@
 #refsection(format-citation: fcite.format-citation)[
   Article: #cite("trimtest")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography(format-reference: fref, global-label-generator: fcite.global-label-generator)
 ]

@@ -21,5 +21,5 @@
 #refsection(format-citation: fcite.format-citation)[
   Citation: #cite("tedeschi-etal-2023-whats")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography(format-reference: fref, global-label-generator: fcite.global-label-generator)
 ]

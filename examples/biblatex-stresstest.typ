@@ -34,7 +34,8 @@
       title: none,
       sorting: sorting,
       show-all: true,
-      label-generator: fcite.label-generator,
+      label-generator: fcite.at("label-generator", default: auto),
+      global-label-generator: fcite.at("global-label-generator", default: auto),
     )
   ]
 

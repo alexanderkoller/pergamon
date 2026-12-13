@@ -221,7 +221,7 @@ separately:
   #print-bibliography(
     format-reference:
       format-reference(reference-label: style.reference-label),
-    label-generator: style.label-generator
+    global-label-generator: style.global-label-generator
   )
 ]".replace("VERSION", version)
 
@@ -232,9 +232,9 @@ This will generate the same output as the original example
 makes the different components of the style bundle visible.
 Notice that the refsection is only passed a citation style.
 The `print-bibliography` function is passed a reference style
-in the `format-reference` argument. The citation and reference
-style are connected through the `label-generator`, which generates
-the labels by which each reference is displayed when it is cited.
+in the `format-reference` argument. #llm-content[The numeric style’s
+`global-label-generator` assigns the labels used in both citations and
+the bibliography.]
 
 
 
@@ -265,7 +265,7 @@ Entry type aliases are resolved as in #biblatex (e.g. `software` to `misc`).
           format-quotes: it => it
        ),
        outlined: false,
-       label-generator: style.label-generator
+       global-label-generator: style.global-label-generator
       )
     ]
   ],
@@ -285,7 +285,7 @@ the following arguments will change the output of the example above to look like
     print-date-after-authors: true,
     format-quotes: it => it
   ),
-  label-generator: style.label-generator
+  global-label-generator: style.global-label-generator
 )
 ```)
 
@@ -537,9 +537,17 @@ Implementing a citation style is a little more involved, because a citation styl
 functions:
 
 #llm-content[
-- The _label generator_ is passed as an argument to `print-bibliography`. It
-  receives a reference dictionary and the bibliography position and returns
-  `(style-data, label-key)`. `style-data` must be a dictionary. It is stored as
+- The _label generator_ supplies one `(style-data, label-key)` pair for
+  each reference. Pass `label-generator` to `print-bibliography` for a
+  function that takes `(index, reference)` and returns one pair.
+  For a style that needs the whole bibliography, pass `global-label-generator`
+  instead. It takes `(start-index, references)` and returns `(labels, next-index)`,
+  where `labels` contains one pair per reference in the same order and
+  `next-index` continues numbering in the next bibliography.
+  Both generators run before and after sorting with the same starting index.
+  Only the second pass determines the continuation.
+
+  `style-data` must be a dictionary. It is stored as
   `reference.style` and is private to the matching citation formatter and
   reference labeler. `label-key` must be a string. It is stored as
   `reference.derived.label_key` and shared code uses it for label sorting and
@@ -586,6 +594,12 @@ and a label generator:
   label-generator: (label generator)
 )
 ```)
+
+#llm-content[
+A bundle supplies exactly one generator. The numeric bundle uses
+`global-label-generator` in place of `label-generator` above. Passing either
+function explicitly to `print-bibliography` overrides the bundle’s choice.
+]
 
 The citation style also contains a reference labeler, which is used in the
 construction of the reference style.
@@ -885,11 +899,13 @@ want the first conference paper to be "[8]".
 You can achieve this using the `resume-after` parameter of `print-bibliography`. If you pass the
 number `7` for this parameter, the first entry in the bibliography will be labeled "[8]".
 
-You can automatically continue numbering across multiple bibliographies by passing the `auto`
-argument to the `resume-after` parameter. If you use `resume-after: auto` for the first bibliography
-in a refsection, the numbering will start at 1. Each subsequent bibliography in the refsection then
-determines how many references have already been displayed in this refsection and then starts numbering
-at this reference count plus 1.
+#llm-content[
+Use `resume-after: auto` to continue from the preceding bibliography
+in the same refsection. The first bibliography starts at 1 by default.
+A shorthand occupies a row but uses no number. For example, after
+`[S]` and `[1]`, the next numeric label is `[2]`. The row index passed to
+the reference formatter still counts both entries.
+]
 
 Note that the use of `resume-after: auto` requires an additional iteration of the Typst layout algorithm
 to converge. It might therefore slow down compilation a little and invite layout convergence issues.

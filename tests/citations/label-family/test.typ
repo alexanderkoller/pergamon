@@ -1,4 +1,4 @@
-#import "/src/bibtypst.typ": add-bib-resource, bibliography, preprocess-reference, label-sort-deduplicate
+#import "/src/bibtypst.typ": add-bib-resource, bibliography, preprocess-reference, per-reference, label-sort-deduplicate
 #import "/src/citation-styles.typ": format-citation-authoryear, format-citation-alphabetic, format-citation-numeric
 #import "/src/content-to-string.typ": content-to-string
 
@@ -115,9 +115,9 @@
   assert.eq((left_label: "KpV", label_date: "1788", extradate: none), ay-label("kant-kpv"))
   assert.eq((left_label: "Doe", label_date: "2024", extradate: none), ay-label("named-label"))
   let by-key(entries, key) = entries.find(entry => entry.entry_key == key)
-  let deduped = label-sort-deduplicate(
+  let (deduped, _) = label-sort-deduplicate(
     ("same-title-a", "same-title-b").map(ref),
-    ay.label-generator,
+    per-reference(ay.label-generator),
     entry => entry.entry_key,
     0,
   )
@@ -128,9 +128,9 @@
   assert(not "label-repr" in by-key(deduped, "same-title-a"))
   assert.eq("STA 2020", by-key(deduped, "same-title-a").derived.label_key)
 
-  let title-deduped = label-sort-deduplicate(
+  let (title-deduped, _) = label-sort-deduplicate(
     ("same-title-title-a", "same-title-title-b").map(ref),
-    ay.label-generator,
+    per-reference(ay.label-generator),
     entry => entry.entry_key,
     0,
   )
@@ -147,13 +147,10 @@
   assert.eq(((label: "KpV"), "KpV"), (alpha.label-generator)(0, ref("kant-kpv")))
   assert.eq(((label: "DX24"), "DX24"), (alpha.label-generator)(0, ref("named-label")))
   let numeric = format-citation-numeric()
-  assert.eq((kind: "shorthand", value: "KpV"), (numeric.label-generator)(0, ref("kant-kpv")).first())
-  assert.eq((kind: "number", index: 1, format-string: "{}"), (numeric.label-generator)(0, ref("cms")).first())
-
   let numeric-order = ("cms": 0, "kant-kpv": 1, "ctan": 2, "jcg": 3, "numeric-extra": 4)
-  let numeric-deduped = label-sort-deduplicate(
+  let (numeric-deduped, _) = label-sort-deduplicate(
     ("cms", "kant-kpv", "ctan", "jcg", "numeric-extra").map(ref),
-    numeric.label-generator,
+    numeric.global-label-generator,
     entry => numeric-order.at(entry.entry_key),
     0,
   )
@@ -164,9 +161,9 @@
   assert.eq((kind: "number", index: 4, format-string: "{}"), by-key(numeric-deduped, "numeric-extra").style)
 
   let numeric-compact = format-citation-numeric(compact: true, compact-separator: "-")
-  let numeric-compact-deduped = label-sort-deduplicate(
+  let (numeric-compact-deduped, _) = label-sort-deduplicate(
     ("cms", "kant-kpv", "ctan", "jcg", "numeric-extra").map(ref),
-    numeric-compact.label-generator,
+    numeric-compact.global-label-generator,
     entry => numeric-order.at(entry.entry_key),
     0,
   )
@@ -187,5 +184,5 @@
   }
 
   assert.eq("KpV", content-to-string((ay.format-citation)((with-label(ay, "kant-kpv", ref("kant-kpv")),), "n", (:))))
-  assert.eq("KpV", content-to-string((numeric.format-citation)((with-label(numeric, "kant-kpv", ref("kant-kpv")),), "n", (:))))
+  assert.eq("KpV", content-to-string((numeric.format-citation)((compact-entry(by-key(numeric-deduped, "kant-kpv")),), "n", (:))))
 }

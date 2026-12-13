@@ -229,3 +229,12 @@
 #let nn(func) = {
   it => if it == none { none } else { func(it) }
 }
+
+// Keep the generator's public argument name when copying it into a bundle.
+#let style-generator(style) = {
+  let generators = style.pairs().filter(pair => pair.first() in ("label-generator", "global-label-generator"))
+  assert(generators.len() == 1, message: "A style must provide exactly one of label-generator and global-label-generator.")
+  let (key, generator) = generators.first()
+  assert(type(generator) == function, message: key + " must be a function.")
+  ((key): generator)
+}

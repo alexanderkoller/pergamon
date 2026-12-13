@@ -1,7 +1,7 @@
 #import "@preview/bullseye:0.1.0": *
 #import "@preview/oxifmt:1.0.0": strfmt
 #import "@local/citegeist:0.4.0": load-bibliography
-#import "bib-util.typ": collect-deduplicate, fd, expand-parent-references
+#import "bib-util.typ": collect-deduplicate, fd, expand-parent-references, style-generator
 #import "names.typ": parse-reference-names
 #import "dates.typ": get-date, date-year, date-sort-key, preprocess-reference-dates
 
@@ -10,7 +10,7 @@
 #let reference-collection = state("reference-collection", ())
 #let bibliography = state("bibliography", (:))
 #let local-bibliographies = state("local-bibliographies", ())
-#let rendered-citation-count = state("rendered-citation-count", 0)
+#let bibliography-position = state("pergamon-bibliography-position", (row: 0, number: 0))
 #let categories = state("categories", (:))
 
 
@@ -379,8 +379,7 @@
     lb
   })
 
-  // reset the count of rendered citations to zero
-  rendered-citation-count.update(0)
+  bibliography-position.update((row: 0, number: 0))
 
   // Update either the style bundle or the citation formatter.
   // Priority is as follows:
@@ -677,26 +676,31 @@
   it => ret.map(f => f(it))
 }
 
-// Generate labels for the references, add extradates to distinguish them where
-// necessary, and return the sorted bibliography.
-#let label-sort-deduplicate(bibl-unsorted, label-generator, sorting-function, start-index) = {
-  // Generate preliminary labels. These indices are provisional; shorthand
-  // entries do not consume a numeric slot.
-  let preliminary-index = start-index
-  for (index, reference) in bibl-unsorted.enumerate() {
-    let (style-data, label-key) = label-generator(preliminary-index, reference)
-    if type(style-data) != dictionary {
-      panic("A label generator must return a dictionary as its first result.")
-    }
-    if type(label-key) != str {
-      panic("A label generator must return a string as its second result.")
-    }
-    bibl-unsorted.at(index).insert("style", style-data)
-    bibl-unsorted.at(index).derived.insert("label_key", label-key)
-    if fd(reference, "shorthand", (:)) == none {
-      preliminary-index += 1
-    }
+// Lift a row generator into the same two-pass pipeline as a global generator.
+#let per-reference(generator) = (start, references) => {
+  let labels = references.enumerate(start: start).map(((index, reference)) => generator(index, reference))
+  (labels, start + references.len())
+}
+
+#let apply-labels(references, generate, start) = {
+  let (labels, next-index) = generate(start, references)
+  assert(type(labels) == array and labels.len() == references.len(),
+    message: "A global label generator must return one label per reference.")
+  assert(type(next-index) == int, message: "A global label generator must return an integer next-index.")
+  for (index, label) in labels.enumerate() {
+    let (style-data, label-key) = label
+    assert(type(style-data) == dictionary, message: "Label style data must be a dictionary.")
+    assert(type(label-key) == str, message: "A label key must be a string.")
+    references.at(index).insert("style", style-data)
+    references.at(index).derived.insert("label_key", label-key)
   }
+  (references, next-index)
+}
+
+#let label-sort-deduplicate(references, generate, sorting-function, start-index) = {
+  // Preliminary labels supply sorting and collision keys. Only the final
+  // pass advances the continuation, even if sorting changes the allocation.
+  let (bibl-unsorted, _) = apply-labels(references, generate, start-index)
 
   // Sort and collect label collisions
   let sorted = bibl-unsorted.sorted(key: sorting-function)
@@ -714,24 +718,7 @@
     }
   }
 
-  // Generate final labels
-  let final-index = start-index
-  for (index, reference) in sorted.enumerate() {
-    let (style-data, label-key) = label-generator(final-index, reference)
-    if type(style-data) != dictionary {
-      panic("A label generator must return a dictionary as its first result.")
-    }
-    if type(label-key) != str {
-      panic("A label generator must return a string as its second result.")
-    }
-    sorted.at(index).insert("style", style-data)
-    sorted.at(index).derived.insert("label_key", label-key)
-    if fd(reference, "shorthand", (:)) == none {
-      final-index += 1
-    }
-  }
-
-  return sorted
+  apply-labels(sorted, generate, start-index)
 }
 
 // order in which parsed name fields are used for "n" sorting
@@ -863,35 +850,31 @@
     /// -> auto | function
     format-reference: auto,
 
-    /// The label generator that should be used to generate label information
-    /// for a reference. This is a function that takes
-    /// the reference dictionary and the reference's index in the sorted bibliography as input and returns
-    /// an array `(style-data, label-key)`, where `style-data` is a dictionary whose
-    /// contents are private to the cooperating citation and reference styles, and
-    /// `label-key` is a string. Label keys are used to detect label collisions,
-    /// which cause the generation of extradates.
+    /// Called as `(index, reference)` for each row. The zero-based index
+    /// includes the row offset from `resume-after`. Every row counts, including
+    /// entries with a shorthand. Return `(style-data, label-key)`, a dictionary
+    /// stored in `reference.style` and a string used to detect label collisions.
+    /// The reference style decides whether to display the label.
     ///
-    /// The default implementation simply returns a number that is guaranteed to be
-    /// unique to each reference. Styles that want to work with `extradate` will almost
-    /// certainly want to pass a different function here.
-    ///
-    /// The function passed as `label-generator` does not control whether labels
-    /// are printed in the bibliography in their own separate column; it only computes information for internal use.
-    /// A style can decide whether it wants to print labels through its `format-reference`
-    /// function.
-    ///
-    /// Note that `style-data` _must_ be a dictionary and `label-key` _must_ be a string.
-    ///
-    /// You can pass the value `auto` instead of a function. In this case,
-    /// `print-bibliography` will look up the label generator from the
-    /// style bundle that you passed to the @refsection that surrounds
-    /// this call to `print-bibliography`. If you pass `auto` without
-    /// specifying a `style` for the refsection, the default implementation
-    /// described above
-    /// will be used.
+    /// Specify at most one generator explicitly. Either overrides the bundle.
+    /// With both arguments set to `auto`, Pergamon uses the bundle's generator
+    /// or, without a bundle, assigns a unique number to each row.
     ///
     /// -> auto | function
     label-generator: auto,
+
+    /// Called as `(start-index, references)` for the whole filtered bibliography.
+    /// Return `(labels, next-index)`. Supply one `(style-data, label-key)` pair
+    /// per reference in input order, as described for `label-generator`.
+    /// The integer `next-index` continues numbering with `resume-after: auto`.
+    ///
+    /// Both kinds of generator run before sorting to determine sort keys and
+    /// collisions, then again in sorted order with extradates assigned. Both
+    /// passes start at the same offset. Only the final pass sets the continuation.
+    /// The numeric style uses this interface to skip shorthand entries.
+    ///
+    /// -> auto | function
+    global-label-generator: auto,
 
     /// A function that defines the order in which references are shown in the bibliography.
     /// This function takes a #link(<sec:reference>)[reference dictionary] as input and returns a value that can be
@@ -1023,12 +1006,12 @@
     /// the `resume-after` argument to make the numbering of entries in the second
     /// bibliography start at 16.
     ///
-    /// The `index` parameters of functions like `format-reference` and `format-citation`
-    /// will receive the sum of resume-after and the actual position in this particular
-    /// bibliography as an argument. In the example above, the first reference in the
-    /// second bibliography will be called with index=15 (because the count in the
-    /// second bibliography is zero-based). The only default citation style that cares
-    /// about indices is _numeric_.
+    /// An integer sets both the row offset and the starting index for a
+    /// global label generator. With `auto`, row indices for reference formatters,
+    /// metadata and per-reference generators advance by the number of rows.
+    /// A global generator supplies the next starting index. A per-reference
+    /// generator advances numbering by one per row. Thus a numeric shorthand
+    /// occupies a row without using a number.
     ///
     /// If you have
     /// multiple calls to `print-bibliography` within the same `refsection`,
@@ -1063,18 +1046,26 @@
     format-reference
   }
 
-  let label-generator = if label-generator == auto {
-    if style != none {
-      style.at("label-generator")
-    } else {
-      (index, reference) => ((value: index + 1), str(index + 1))
-    }
+  assert(label-generator == auto or global-label-generator == auto,
+    message: "Specify only one of label-generator and global-label-generator.")
+  let generator = if label-generator != auto {
+    (label-generator: label-generator)
+  } else if global-label-generator != auto {
+    (global-label-generator: global-label-generator)
+  } else if style != none {
+    style-generator(style)
   } else {
-    label-generator
+    (label-generator: (index, reference) => ((value: index + 1), str(index + 1)))
   }
 
-
-  let start-index = if resume-after == auto { rendered-citation-count.get() } else { resume-after }
+  let start = if resume-after == auto { bibliography-position.get() } else {
+    (row: resume-after, number: resume-after)
+  }
+  let (generate, offset) = if "label-generator" in generator {
+    (per-reference(generator.label-generator), start.row)
+  } else {
+    (generator.global-label-generator, start.number)
+  }
 
   // Combine the local bibliography for this refsection with the global bibliography.
   // In case of duplicate keys, the definition in the local bibliography wins.
@@ -1112,9 +1103,9 @@
   }
 
   bibl-unsorted = bibl-unsorted.filter(filter)
-  let sorted = label-sort-deduplicate(bibl-unsorted, label-generator, sorting-function, start-index)
+  let (sorted, next-index) = label-sort-deduplicate(bibl-unsorted, generate, sorting-function, offset)
   let n = sorted.len()
-  let formatted-references-original = sorted.enumerate(start: start-index).map(it => format-reference(it.at(0), it.at(1)))
+  let formatted-references-original = sorted.enumerate(start: start.row).map(it => format-reference(it.at(0), it.at(1)))
   // -> array(array(content))
 
   let displayed-indices = if reversed {
@@ -1126,7 +1117,14 @@
   let num-columns = if formatted-references-original.len() == 0 { 0 } else { formatted-references-original.at(0).len() }
   let cells = ()
 
-  rendered-citation-count.update(x => x + n)
+  // Apply the advance to the running state. Storing an absolute value from
+  // get() here would add a layout dependency for each successive bibliography.
+  let advance = next-index - offset
+  if resume-after == auto {
+    bibliography-position.update(pos => (row: pos.row + n, number: pos.number + advance))
+  } else {
+    bibliography-position.update((row: start.row + n, number: start.number + advance))
+  }
 
   // collect cells
   for index in displayed-indices {
@@ -1137,7 +1135,7 @@
     let meta = (
       kind: "reference-data",
       key: reference.entry_key,
-      index: start-index + index,
+      index: start.row + index,
       reference: reference,
     )
 

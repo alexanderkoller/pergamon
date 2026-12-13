@@ -1,4 +1,4 @@
-#import "/src/bibtypst.typ": add-bib-resource, bibliography, preprocess-reference, label-sort-deduplicate
+#import "/src/bibtypst.typ": add-bib-resource, bibliography, preprocess-reference, per-reference, label-sort-deduplicate
 #import "/src/citation-styles.typ": format-citation-authoryear
 #import "/src/dates.typ": get-date, date-year
 
@@ -127,9 +127,9 @@
   let by-key(entries, key) = entries.find(entry => entry.entry_key == key)
   let sort-by-key = entry => entry.entry_key
 
-  let default-deduped = label-sort-deduplicate(
+  let (default-deduped, _) = label-sort-deduplicate(
     ("smith-orig", "smith-pub").map(ref),
-    default-style.label-generator,
+    per-reference(default-style.label-generator),
     sort-by-key,
     0,
   )
@@ -137,9 +137,9 @@
   assert.eq((left_label: "Smith", label_date: "2020", extradate: "a"), by-key(default-deduped, "smith-orig").style)
   assert.eq((left_label: "Smith", label_date: "2020", extradate: "b"), by-key(default-deduped, "smith-pub").style)
 
-  let origdate-deduped = label-sort-deduplicate(
+  let (origdate-deduped, _) = label-sort-deduplicate(
     ("smith-orig", "smith-orig-copy", "smith-pub").map(ref),
-    origdate-style.label-generator,
+    per-reference(origdate-style.label-generator),
     sort-by-key,
     0,
   )
