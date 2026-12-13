@@ -46,11 +46,11 @@
 ```.text
 
 #let fcite = format-citation-authoryear()
-#let fref = format-reference(reference-label: fcite.reference-label)
+#let fref = format-reference()
 
 #add-bib-resource(bib)
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: (citation-style: fcite, reference-style: fref))[
   // Same author, different years -> merged
   Same author merged: #cite("doe2023", "doe2024a")
 
@@ -84,21 +84,21 @@
   // With prefix and suffix
   With affixes: #cite("doe2023", "doe2024a", prefix: "see", suffix: "for details")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography()
 ]
 
 // Test with merge-citations: false — should NOT merge same-author citations
 = No merging
 
 #let fcite-nomerge = format-citation-authoryear(merge-citations: false)
-#let fref-nomerge = format-reference(reference-label: fcite-nomerge.reference-label)
+#let fref-nomerge = format-reference()
 
-#refsection(format-citation: fcite-nomerge.format-citation)[
+#refsection(style: (citation-style: fcite-nomerge, reference-style: fref-nomerge))[
   // Same author, different years -> NOT merged
   No merge: #cite("doe2023", "doe2024a")
 
   // Textual form, not merged
   Textual no merge: #cite("doe2023", "doe2024a", form: "t")
 
-  #print-bibliography(format-reference: fref-nomerge, label-generator: fcite-nomerge.label-generator)
+  #print-bibliography()
 ]

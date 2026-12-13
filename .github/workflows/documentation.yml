@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0 # Include the published release tag.
       - uses: typst-community/setup-typst@v5
         with:
           typst-version: '0.15.0'

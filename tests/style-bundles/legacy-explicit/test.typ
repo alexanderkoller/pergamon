@@ -1,4 +1,4 @@
-// Test 7: Legacy explicit wiring still works (no style bundle).
+// A manually assembled bundle behaves like the built-in constructor.
 
 #import "/lib.typ": *
 
@@ -17,10 +17,10 @@
 #add-bib-resource(bib)
 
 #let fcite = format-citation-numeric()
-#let fref = format-reference(reference-label: fcite.reference-label)
+#let fref = format-reference()
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: (citation-style: fcite, reference-style: fref))[
   Article: #cite("doe2024")
 
-  #print-bibliography(format-reference: fref, global-label-generator: fcite.global-label-generator)
+  #print-bibliography()
 ]

@@ -10,13 +10,11 @@
 }
 ```.text
 
-#let fcite = format-citation-authoryear()
-#let fref = format-reference(reference-label: fcite.reference-label)
 
 #add-bib-resource(bib)
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: authoryear-style())[
   With prefix and suffix: #cite("tedeschi-etal-2023-whats", prefix: "e.g.", suffix: "page 17")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography()
 ]

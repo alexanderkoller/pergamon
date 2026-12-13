@@ -1,7 +1,7 @@
-#import "@preview/bullseye:0.1.0": *
 #import "@preview/oxifmt:1.0.0": strfmt
 #import "@local/citegeist:0.4.0": load-bibliography
-#import "bib-util.typ": collect-deduplicate, fd, expand-parent-references, style-generator
+#import "bib-util.typ": collect-deduplicate, fd, expand-parent-references
+#import "bibliography-layout.typ": render-bibliography
 #import "names.typ": parse-reference-names
 #import "dates.typ": sorting-date, date-sort-key, preprocess-reference-dates
 
@@ -14,8 +14,30 @@
 #let categories = state("categories", (:))
 
 
-#let current-citation-formatter = state("format-citation", (reference, form, options) => [CITATION], )
-#let current-style-bundle = state("style", none) // TODOD: replace none with good default
+// A first refsection without a style retains the original placeholder output.
+#let current-style-bundle = state("pergamon-style", (
+  citation-style: (
+    format-citation: (items, form, options) => [CITATION],
+    label-generator: (index, ref) => ((value: index + 1), str(index + 1)),
+    reference-label: (index, ref) => none,
+  ),
+  reference-style: ref => [REFERENCE],
+))
+
+#let validate-style(style) = {
+  assert(type(style) == dictionary and type(style.at("citation-style", default: none)) == dictionary,
+    message: "A style bundle needs a complete citation-style dictionary.")
+  assert(type(style.at("reference-style", default: none)) == function,
+    message: "A style bundle needs a reference-style function.")
+  let citation = style.citation-style
+  assert(("label-generator" in citation) != ("global-label-generator" in citation),
+    message: "A citation style must provide exactly one of label-generator and global-label-generator.")
+  let generator = if "label-generator" in citation { "label-generator" } else { "global-label-generator" }
+  for key in ("format-citation", "reference-label", generator) {
+    assert(type(citation.at(key, default: none)) == function,
+      message: "The citation style's " + key + " must be a function.")
+  }
+}
 
 /// Parses #bibtex references and makes them available to #bibtypst.
 /// Due to architectural limitations in Typst, #bibtypst cannot read
@@ -30,7 +52,8 @@
 /// You can call `add-bib-resource` multiple times, and this will add
 /// the contents of multiple bib files. By default, duplicate bibliography
 /// keys are an error, even if they occur in different source files.
-/// #pergamon trims imported strings and treats blank fields as missing.
+/// #pergamon trims leading and trailing whitespace from imported strings.
+/// It treats empty fields as if they were not present in the #bibtex entry.
 ///
 /// -> none
 #let add-bib-resource(
@@ -294,74 +317,13 @@
 ///
 /// -> none
 #let refsection(
-  /// The citation formatter that should be used to generate citation strings
-  /// within this refsection. It typically comes from a citation style.
+  /// A style bundle such as `numeric-style()`. Its `reference-style`
+  /// function formats each entry. Its `citation-style` dictionary determines
+  /// how works are cited and labelled. See @sec:style-bundles for examples
+  /// and @sec:custom-styles for the functions a custom style must supply.
   ///
-  /// A citation formatter is a function that
-  /// receives an array of _citation specifications_ as its first
-  /// argument, a `form` string as its second argument, and an `options` dictionary
-  /// as its third argument. It returns
-  /// the content that is displayed in place of a @cite call.
-  ///
-  /// A citation specification is an array `(lbl, reference)`, where `lbl`
-  /// is a citation label and `reference` is a reference dictionary.
-  /// The citation formatter is expected to use the information in the reference
-  /// dictionary to generate the citation and then embed it in a #link("https://typst.app/docs/reference/model/link/")[link]
-  /// to the given label (which is anchored by the reference in the bibliography).
-  /// This might look like this:
-  /// ```
-  /// #link(label(lbl), format(reference))
-  /// ```
-  ///
-  /// In addition to `(lbl, reference)` pairs, the citation specification array
-  /// can also contain elements that are strings (i.e. Typst objects of type `str`).
-  /// This happens in cases where the
-  /// user cites a paper that does not exist in the bibliography. In this case,
-  /// the string is the key of the cited paper, and the citation formatter is
-  /// expected to render an appropriate error message. The builtin styles
-  /// render the key as "*?key?*"".
-  ///
-  /// The `form` string specifies the exact form in which the citation is rendered;
-  /// see @sec:builtin-citation-styles for details. This makes the difference e.g.
-  /// between "Smith et al. (2025)" and "(Smith et al. 2025)".
-  ///
-  /// The `options` dictionary specifies options that control the rendering of the
-  /// citation in detail. For instance, the _authoryear_ style accepts
-  /// `prefix` and `suffix` arguments. Not every citation style is required to
-  /// interpret the same options; see the documentation of the citation style
-  /// for details.
-  ///
-  /// You can pass `auto` in this argument to indicate that you want to use the
-  /// same citation formatter as in the previous `refsection`. If you pass `auto`
-  /// to the first refsection in the document, #bibtypst will use the dummy
-  /// citation formatter `(references, form) => [CITATION]`.
-  ///
-  /// See the documentation of the `style` parameter for an alternative way
-  /// to specify citation formatters.
-  ///
-  /// -> function | auto
-  format-citation: auto,
-
-  /// The style bundle that should be used to typeset citations and
-  /// bibliographies within this refsection.
-  ///
-  /// A style bundle combines citation style and a reference style
-  /// in a single dictionary,
-  /// as explained in@sec:style-bundles. The citation style will be used
-  /// to format citations within the refsection, and the reference style
-  /// will be used to typeset the references in all calls to
-  /// @print-bibliography within the refsection.
-  ///
-  /// You will typically specify how to format citations by passing _either_
-  /// a `format-citation` _or_ a `style` argument. The `style` argument is
-  /// much more convenient, so there is a good chance that this is how most
-  /// users will do it. However, you are allowed to specify both `format-citation`
-  /// and `style` arguments; in this case, `format-citation` takes precedence.
-  /// The `style` will still provide a reference style and label generator
-  /// to the `print-bibliography` calls.
-  ///
-  /// If you pass `auto` as the `style` argument, the refsection will use the
-  /// same style as the previous refsection in the document.
+  /// With `auto`, the section reuses the preceding bundle. If no bundle
+  /// has been specified, citations and references appear as placeholders.
   ///
   /// -> dictionary | auto
   style: auto,
@@ -388,25 +350,9 @@
 
   bibliography-position.update((row: 0, number: 0))
 
-  // Update either the style bundle or the citation formatter.
-  // Priority is as follows:
-  // 1. If an explicit citation formatter was given, we use it.
-  //    Any previous style bundle stays intact, but the citation formatter
-  //    takes precedence within this refsection.
-  // 2. If an explicit style bundle was given, we use it and
-  //    delete any previous citation formatter.
-  // 3. If both are `auto`, we reuse the state from the previous refsection.
-  if format-citation != auto {
-    current-citation-formatter.update(it => format-citation)
-
-    if style != auto {
-      // set the style bundle for the reference style,
-      // but citation style still takes precedence in get-citation-formatter()
-      current-style-bundle.update(it => style)
-    }
-  } else if style != auto {
-    current-style-bundle.update(it => style)
-    current-citation-formatter.update(it => none)
+  if style != auto {
+    validate-style(style)
+    current-style-bundle.update(style)
   }
 
   context {
@@ -472,17 +418,6 @@
   }
 }
 
-// Returns the citation formatter for the current refsection.
-// If the refsection is controlled by a style bundle, return its
-// citation style; otherwise return the current citation style.
-#let get-citation-formatter() = {
-  if current-citation-formatter.get() == none {
-    current-style-bundle.get().at("citation-style")
-  } else {
-    current-citation-formatter.get()
-  }
-}
-
 /// Typesets a citation to the bibliography entry with the given keys.
 /// The `cite` function keeps track of what `refsection` we are in and
 /// uses that refsection's citation formatter to typeset the
@@ -519,7 +454,7 @@
   /// -> str | auto
   form: auto,
 ) = context {
-  let format-citation = get-citation-formatter()
+  let format-citation = current-style-bundle.get().citation-style.format-citation
   let to-format = ()
 
   let xkeys = keys.pos()
@@ -802,59 +737,20 @@
 ///
 /// -> none
 #let print-bibliography(
-    /// The reference style that should be used to render a reference
-    /// into Typst content.
-    ///
-    /// A reference style is a function that takes two arguments.
-    /// It takes the position of the reference in the
-    /// bibliography as a zero-based `int` in the first argument.
-    /// It takes the #link(<sec:reference>)[reference dictionary]
-    /// for the reference
-    /// in the second argument.
-    ///
-    /// The function returns an
-    /// array of contents. The elements of this array will be laid out as the columns
-    /// of a grid, in the same row, permitting e.g. bibliography layouts with one
-    /// column for the reference label and one with the reference itself.
-    /// If only one column is needed (e.g. in the authoryear citation style),
-    /// `format-reference` should return an array of length one.
-    /// All calls to `format-reference` should return arrays of the same length.
-    ///
-    /// You can pass the value `auto` instead of a function. In this case,
-    /// `print-bibliography` will look up the reference formatter from the
-    /// style bundle that you passed to the @refsection that surrounds
-    /// this call to `print-bibliography`. If you pass `auto` without
-    /// specifying a `style` for the refsection, a dummy reference style
-    /// will be used.
+    /// Override the bundle's reference style for this list. The function
+    /// takes a reference dictionary and returns inline content without a label.
+    /// Its zero-based `derived.index` includes the row offset from `resume-after`
+    /// and is assigned before reversing the display order.
     ///
     /// -> auto | function
     format-reference: auto,
 
-    /// Called as `(index, reference)` for each row. The zero-based index
-    /// includes the row offset from `resume-after`. Every row counts, including
-    /// entries with a shorthand. Return `(style-data, label-key)`, a dictionary
-    /// stored in `reference.style` and a string used to detect label collisions.
-    /// The reference style decides whether to display the label.
+    /// Transform a complete entry with `(rendered, reference) => content`.
+    /// With automatic label width the function is also called on the label
+    /// alone for measurement. Set a fixed width if it needs the complete body.
     ///
-    /// Specify at most one generator explicitly. Either overrides the bundle.
-    /// With both arguments set to `auto`, Pergamon uses the bundle's generator
-    /// or, without a bundle, assigns a unique number to each row.
-    ///
-    /// -> auto | function
-    label-generator: auto,
-
-    /// Called as `(start-index, references)` for the whole filtered bibliography.
-    /// Return `(labels, next-index)`. Supply one `(style-data, label-key)` pair
-    /// per reference in input order, as described for `label-generator`.
-    /// The integer `next-index` continues numbering with `resume-after: auto`.
-    ///
-    /// Both kinds of generator run before sorting to determine sort keys and
-    /// collisions, then again in sorted order with extradates assigned. Both
-    /// passes start at the same offset. Only the final pass sets the continuation.
-    /// The numeric style uses this interface to skip shorthand entries.
-    ///
-    /// -> auto | function
-    global-label-generator: auto,
+    /// -> function
+    highlight: (rendered, reference) => rendered,
 
     /// A function that defines the order in which references are shown in the bibliography.
     /// This function takes a #link(<sec:reference>)[reference dictionary] as input and returns a value that can be
@@ -922,13 +818,18 @@
     ///
     filter: reference => true,
 
-    /// A dictionary for styling the #link("https://typst.app/docs/reference/layout/grid/")[grid]
-    /// in which the bibliography is laid out. By default, the grid is laid out with `row-gutter: 1.2em` and
-    /// `column-gutter: 0.5em`. You can overwrite these values and specify new ones with this argument;
-    /// the revised style specification will be passed to the `grid` function.
-    ///
-    /// -> dictionary
-    grid-style: (:),
+    /// Paragraph spacing between bibliography entries in paged output.
+    /// -> length
+    spacing: 1.2em,
+
+    /// Horizontal space between a bibliography label and its body.
+    /// -> length
+    label-sep: 0.8em,
+
+    /// Width reserved for labels in paged output. Use `auto` for the
+    /// widest highlighted label. Unlabelled lists reserve no space.
+    /// -> auto | length
+    label-width: auto,
 
     /// The title that will be typeset above the bibliography in the document.
     /// The string given here will be rendered as a first-level heading without numbering.
@@ -981,26 +882,10 @@
       "maintitle"
     ),
 
-    /// Starts the numbering of entries in this bibliography after the number
-    /// specified in this argument. Let's say you typeset two bibliographies in
-    /// your document, and the first one has 15 entries. You can pass `15` in
-    /// the `resume-after` argument to make the numbering of entries in the second
-    /// bibliography start at 16.
-    ///
-    /// An integer sets both the row offset and the starting index for a
-    /// global label generator. With `auto`, row indices for reference formatters,
-    /// metadata and per-reference generators advance by the number of rows.
-    /// A global generator supplies the next starting index. A per-reference
-    /// generator advances numbering by one per row. Thus a numeric shorthand
-    /// occupies a row without using a number.
-    ///
-    /// If you have
-    /// multiple calls to `print-bibliography` within the same `refsection`,
-    /// you can pass `auto` to `resume-after` to seamlessly continue the numbering
-    /// across bibliographies within the same refsection. Note that this requires
-    /// slightly complex state management, and using the `auto` argument will
-    /// require Typst to perform four iterations to make the layout converge
-    /// (rather than three for other uses of Pergamon).
+    /// Continue numbering within the same refsection. By default, each
+    /// numeric bibliography starts at 1. Pass `resume-after: 7` to start at
+    /// 8, or `resume-after: auto` to continue where the previous list ended.
+    /// Entries with a shorthand do not use a number. See @sec:continuous-numbering.
     ///
     /// -> int | auto
     resume-after: 0,
@@ -1014,38 +899,17 @@
     /// -> bool
     reversed: false
   ) = context {
-  // look up format-reference and label-generator
   let style = current-style-bundle.get()
-
-  let format-reference = if format-reference == auto {
-    if style != none {
-      style.at("reference-style")
-    } else {
-      (index, reference) => ([REFERENCE],)
-    }
-  } else {
-    format-reference
-  }
-
-  assert(label-generator == auto or global-label-generator == auto,
-    message: "Specify only one of label-generator and global-label-generator.")
-  let generator = if label-generator != auto {
-    (label-generator: label-generator)
-  } else if global-label-generator != auto {
-    (global-label-generator: global-label-generator)
-  } else if style != none {
-    style-generator(style)
-  } else {
-    (label-generator: (index, reference) => ((value: index + 1), str(index + 1)))
-  }
+  let citation = style.citation-style
+  let describe = if format-reference == auto { style.reference-style } else { format-reference }
 
   let start = if resume-after == auto { bibliography-position.get() } else {
     (row: resume-after, number: resume-after)
   }
-  let (generate, offset) = if "label-generator" in generator {
-    (per-reference(generator.label-generator), start.row)
+  let (generate, offset) = if "label-generator" in citation {
+    (per-reference(citation.label-generator), start.row)
   } else {
-    (generator.global-label-generator, start.number)
+    (citation.global-label-generator, start.number)
   }
 
   // Combine the local bibliography for this refsection with the global bibliography.
@@ -1086,17 +950,6 @@
   bibl-unsorted = bibl-unsorted.filter(filter)
   let (sorted, next-index) = label-sort-deduplicate(bibl-unsorted, generate, sorting-function, offset)
   let n = sorted.len()
-  let formatted-references-original = sorted.enumerate(start: start.row).map(it => format-reference(it.at(0), it.at(1)))
-  // -> array(array(content))
-
-  let displayed-indices = if reversed {
-    range(sorted.len()).rev()
-  } else {
-    range(sorted.len())
-  }
-
-  let num-columns = if formatted-references-original.len() == 0 { 0 } else { formatted-references-original.at(0).len() }
-  let cells = ()
 
   // Apply the advance to the running state. Storing an absolute value from
   // get() here would add a layout dependency for each successive bibliography.
@@ -1107,56 +960,27 @@
     bibliography-position.update((row: start.row + n, number: start.number + advance))
   }
 
-  // collect cells
-  for index in displayed-indices {
-    let reference = sorted.at(index)
-    let formatted-reference = formatted-references-original.at(index)
-
-    // construct first cell of the row, it has to contain the metadata and label
-    let meta = (
-      kind: "reference-data",
-      key: reference.entry_key,
-      index: start.row + index,
-      reference: reference,
+  // Assign row positions once, in sorted order. The same enriched reference
+  // is used by both style functions, the highlighter and citation metadata.
+  let entries = sorted.enumerate(start: start.row).map(((index, reference)) => {
+    let ref = reference
+    ref.derived.insert("index", index)
+    let key = ref.entry_key
+    let meta = (kind: "reference-data", key: key, index: index, reference: ref)
+    let marker = (citation.reference-label)(index, ref)
+    assert(marker == none or type(marker) in (content, str),
+      message: "Reference label for '" + key + "' must be inline content or none.")
+    let body = describe(ref)
+    assert(type(body) == content or type(body) == str,
+      message: "Reference style for '" + key + "' must return inline content instead of a row of cells.")
+    (
+      ref: ref,
+      anchor: [#metadata(meta)#label(refsectionize(key))],
+      marker: marker,
+      body: [#body],
     )
+  })
+  if reversed { entries = entries.rev() }
 
-    // store the data in "meta" in a metadata element, so it can later be access through the label
-    let lbl = refsectionize(reference.entry_key)
-    let cell0 = [
-      #metadata(meta)#label(lbl)#formatted-reference.at(0)
-      // Use this to debug #95
-      // #linebreak()#repr(formatted-reference)
-    ]
-    cells.push(cell0)
-
-    // add all the other cells, if any
-    for cell in formatted-reference.slice(1) {
-      cells.push(cell)
-    }
-  }
-
-  // "References" heading
-  if title != none {
-    match-target(
-      paged: heading(title, numbering: none, outlined: outlined),
-      html: html.elem("h2", attrs: (class: "reference-heading"), title)
-    )
-  }
-
-  // layout the cells in a grid
-  let alignment = if num-columns > 1 { (right, left) } else { (left,) }
-  if num-columns > 0 {
-    // allow grid-style argument to override default layout parameters
-    let final-grid-style = (columns: num-columns, align: alignment, row-gutter: 1.2em, column-gutter: 0.8em, stroke: none)
-    for (key, value) in grid-style.pairs() {
-      final-grid-style.insert(key, value)
-    }
-
-    match-target(
-      paged: grid(..final-grid-style, ..cells),
-      html: table(columns: num-columns, ..cells)
-    )
-  } else {
-    []
-  }
+  render-bibliography(entries, title, outlined, highlight, spacing, label-sep, label-width)
 }

@@ -1,12 +1,43 @@
 # Building the manual
 
-Run `./web/build.sh` from the repository root with Typst 0.15.0 and the same
-local Citegeist package used by Pergamon. Open `web/dist/index.html` to preview
-the manual. The adjacent `pergamon.pdf` is the printable edition. Generated
-files stay out of version control.
+Run `./web/build.sh` with Typst 0.15.0, Git, and the same local Citegeist
+package used by Pergamon. The version picker links two editions.
 
-Edit `pergamon.typ` for both editions. The HTML entry point in `web/index.typ`
-includes that document. The helpers in `web/manual.typ` adapt code listings,
+- **Release** (`web/dist/index.html`) uses the Git tag named in [release.txt](release.txt).
+  Its manual, examples, bibliography data and API sources come from that tag.
+  Its PDF is the original release PDF.
+- **Development** (`web/dist/dev/index.html`) uses the working tree, including local
+  edits. Its PDF is rebuilt and its examples import the local library.
+
+Generated files stay out of version control. To preview changes to the manual,
+open `web/dist/dev/index.html`. Both editions use the current web template,
+styles and navigation. The build stops if the release tag or its PDF is missing
+or the tagged package version disagrees with the pin.
+
+## Promoting a release
+
+1. Run `./scripts/make-release.sh 0.9.0 --update-readme` with the intended
+   version. After packaging succeeds, the script updates `web/release.txt`
+   and stages it together with `docs/pergamon-0.9.0.pdf`. Omitting
+   `--update-readme` keeps the picker on the published release for local tests.
+2. Review and commit the release changes, including the staged files, then
+   tag that commit with the same version, for example `git tag 0.9.0`.
+   Run `./web/build.sh` and check both editions.
+3. Once the package is published on Typst Universe, push the tag before or
+   together with the release commit on the default branch. The Pages build
+   needs the tag as soon as the new pin reaches that branch.
+
+For a shallow clone, fetch the release with
+`git fetch origin tag "$(cat web/release.txt)"`.
+
+The 0.8.0 tag predates HTML support. Its small sed adapter changes presentation
+only in a temporary directory. Remove the adapter and its build step when
+the release pin advances to a version with the shared manual helpers.
+
+## Rendering
+
+The HTML entry point in `web/index.typ`
+includes `pergamon.typ`. The helpers in `web/manual.typ` adapt code listings,
 example figures and Tidy output to the export target. Each example is typeset
 at two widths so phone readers can see the whole bibliography. The script
 builds navigation and search from the rendered headings. Keep asset URLs

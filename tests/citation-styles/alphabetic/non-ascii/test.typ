@@ -17,7 +17,7 @@ year = {1968}
 )
 
 #let style = format-citation-alphabetic()
-#refsection(format-citation: style.format-citation)[
+#refsection(style: (citation-style: style, reference-style: format-reference()))[
   = UTF-8 Bug
 
   #cite("https://doi.org/10.1002/qua.560020505")
@@ -25,7 +25,5 @@ year = {1968}
   #print-bibliography(
     show-all: true,
     title: none,
-    format-reference: format-reference(reference-label: style.reference-label),
-    label-generator: style.label-generator,
   )
 ]

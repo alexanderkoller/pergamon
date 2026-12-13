@@ -4,8 +4,8 @@
 #let prepare(entry) = preprocess-reference(entry, ("shortauthor", "author", "shorteditor", "editor", "translator"))
 
 #let render(ref, ..options) = {
-  let formatter = format-reference(reference-label: (i, r) => none, ..options)
-  formatter(0, ref).first()
+  let formatter = format-reference(..options)
+  formatter(ref)
 }
 
 #let labeled(style, refs, sort: r => 0, start: 0) = {
@@ -27,6 +27,9 @@
   content-to-string((style.format-citation)(entries, form, options.named()))
 }
 
-#let reference-metadata() = query(metadata).map(it => it.value).filter(v =>
-  type(v) == dictionary and v.at("kind", default: none) == "reference-data"
+// Keep the elements when testing label targets and page positions.
+#let reference-anchors() = query(metadata).filter(m =>
+  type(m.value) == dictionary and m.value.at("kind", default: none) == "reference-data"
 )
+
+#let reference-metadata() = reference-anchors().map(m => m.value)

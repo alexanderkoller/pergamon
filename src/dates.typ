@@ -110,7 +110,12 @@
   sign + digits
 }
 
-/// Formats a year for human-readable output, converting years before 1 CE to BCE.
+/// Converts an astronomical year to a year for display. Year 0 is 1 BCE.
+///
+/// ```typ
+/// default-format-date-era(-31, "date", options)
+/// // 32 BCE
+/// ```
 ///
 /// -> str
 #let default-format-date-era(
@@ -140,7 +145,14 @@
   }
 }
 
-/// Formats only the calendar-date part of a date-time dictionary.
+/// Formats the calendar date without the time. For example, choose `"iso"`
+/// to print the month and day as numbers with leading zeros.
+///
+/// ```typ
+/// let day = (year: 2024, month: 3, day: 14)
+/// default-format-calendar-date(day, "date", options, "iso")
+/// // 2024-03-14
+/// ```
 ///
 /// -> str
 #let default-format-calendar-date(
@@ -221,7 +233,15 @@
   ret
 }
 
-/// Formats a date-time dictionary, adding its nested time-of-day when requested.
+/// Formats a single date. Enable `show-date-times` to include the time.
+///
+/// ```typ
+/// let meeting = (year: 2024, month: 3, day: 14,
+///   time: (hour: 9, minute: 5, second: 0))
+/// let opts = options + (show-date-times: true)
+/// default-format-datetime(meeting, "date", opts)
+/// // 14 March 2024 09:05
+/// ```
 ///
 /// -> str
 #let default-format-datetime(
@@ -246,7 +266,15 @@
   }
 }
 
-/// Formats a parsed date range, including open-ended ranges.
+/// Joins the two dates with an en dash. Pass `none` for either endpoint
+/// to leave that end of the range open.
+///
+/// ```typ
+/// let first = (year: 1991)
+/// let last = (year: 2018)
+/// default-format-date-range(first, last, "date", options)
+/// // 1991–2018
+/// ```
 ///
 /// -> str
 #let default-format-date-range(
@@ -277,7 +305,12 @@
   }
 }
 
-/// Marks an already-rendered date as uncertain.
+/// Adds a question mark to a formatted date whose accuracy is uncertain.
+///
+/// ```typ
+/// default-format-date-uncertain("1991", "date", options)
+/// // 1991?
+/// ```
 ///
 /// -> str
 #let default-format-date-uncertain(
@@ -294,7 +327,12 @@
   rendered + "?"
 }
 
-/// Marks an already-rendered date as approximate.
+/// Adds “ca.” to an approximate date after you have formatted it.
+///
+/// ```typ
+/// default-format-date-approximate("1991", "date", options)
+/// // ca. 1991
+/// ```
 ///
 /// -> str
 #let default-format-date-approximate(
@@ -311,7 +349,15 @@
   "ca. " + rendered
 }
 
-/// Formats a parsed date value, including kind, range, and approximate/uncertain markers.
+/// Formats a complete parsed date, including ranges and markers for
+/// approximation and uncertainty. This example uses a work with
+/// `date={1991/2018}`.
+///
+/// ```typ
+/// let date = reference.parsed.date
+/// default-format-date(date, reference, "date", options)
+/// // 1991–2018
+/// ```
 ///
 /// -> str | none
 #let default-format-date(

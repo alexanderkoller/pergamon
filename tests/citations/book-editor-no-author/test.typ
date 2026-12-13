@@ -11,13 +11,11 @@
 }
 ```.text
 
-#let fcite = format-citation-numeric()
-#let fref = format-reference(reference-label: fcite.reference-label)
 
 #add-bib-resource(bib)
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: numeric-style())[
   Book with editor, no author: #cite("Dorfles1969")
 
-  #print-bibliography(format-reference: fref, global-label-generator: fcite.global-label-generator)
+  #print-bibliography()
 ]

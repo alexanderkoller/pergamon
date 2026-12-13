@@ -21,6 +21,8 @@ body {
 }
 * {
   box-sizing: border-box;
+}
+main [id] {
   scroll-margin-top: 94px;
 }
 body {
@@ -69,6 +71,7 @@ header div {
   font-size: 14px;
 }
 header a {
+  white-space: nowrap;
   color: inherit;
   text-decoration: none;
 }
@@ -99,8 +102,42 @@ header a:hover {
 .version {
   margin-right: auto;
   margin-left: -14px;
-  color: #c1d9d3;
-  font-size: 12px;
+  position: relative;
+  font-size: 13px;
+}
+.version summary {
+  cursor: pointer;
+  padding: 5px 9px;
+  background: #ffffff12;
+  border: 1px solid #ffffff47;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.version section {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 5px;
+  min-width: 165px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px #103f3c22;
+}
+.version a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 4px;
+}
+.version a[aria-current="page"],
+.version a:hover {
+  background: #e5efea;
+  color: var(--teal);
+}
+.version a[aria-current="page"]::after {
+  content: "✓";
+  float: right;
 }
 #layout {
   display: grid;
@@ -343,7 +380,7 @@ th {
   text-align: left;
   overflow-wrap: normal;
 }
-section {
+main section {
   margin: 50px 0;
   border-top: 2px solid #acc5ba;
   padding-top: 22px;
@@ -461,6 +498,19 @@ main :is(p, li) code {
     font-size: 31px;
   }
 }
+@media (max-width: 360px) {
+  header .brand {
+    font-size: 19px;
+  }
+  .version summary {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 440px) {
+  header a[href^="https"] {
+    display: none;
+  }
+}
 @media (max-width: 510px) {
   #top {
     background-size: 30%;
@@ -473,7 +523,15 @@ main :is(p, li) code {
     max-width: 70%;
   }
   .version {
-    display: none;
+    font-size: 12px;
+    margin-left: 0;
+  }
+  .version section {
+    right: auto;
+    left: -40px;
+  }
+  header div {
+    gap: 8px;
   }
   .brand {
     margin-right: auto;

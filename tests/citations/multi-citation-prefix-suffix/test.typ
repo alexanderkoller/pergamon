@@ -17,13 +17,11 @@
 }
 ```.text
 
-#let fcite = format-citation-authoryear()
-#let fref = format-reference(reference-label: fcite.reference-label)
 
 #add-bib-resource(bib)
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: authoryear-style())[
   Multi-citation with prefix and suffix: #cite("wu-etal-2024-reasoning", "knuth1990", prefix: "see", suffix: "and elsewhere")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography()
 ]

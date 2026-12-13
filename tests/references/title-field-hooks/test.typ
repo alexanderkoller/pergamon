@@ -10,7 +10,6 @@
 
 #for linked in (false, true) {
   let render = format-reference(
-    reference-label: (index, reference) => none,
     link-titles: linked,
     subtitlepunct: ":",
     format-fields: (
@@ -23,6 +22,6 @@
       title
     },
   )
-  let row = render(0, ref)
-  assert(content-to-string(row.first()).contains("ORIGINAL: subtitle"))
+  let row = render(ref)
+  assert(content-to-string(row).contains("ORIGINAL: subtitle"))
 }

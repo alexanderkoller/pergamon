@@ -56,7 +56,6 @@
 
 #let fcite = format-citation-authoryear(format-date: citation-date)
 #let fref = format-reference(
-  reference-label: fcite.reference-label,
   format-functions: (
     "date-with-extradate": bibliography-date,
   ),
@@ -64,12 +63,12 @@
 
 #add-bib-resource(bib)
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: (citation-style: fcite, reference-style: fref))[
   Year form: #cite("LynchTwinPeaks1990", form: "year")
 
   Parenthetical: #cite("LynchTwinPeaks1990", form: "p")
 
   Textual: #cite("LynchTwinPeaks1990", form: "t")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography()
 ]

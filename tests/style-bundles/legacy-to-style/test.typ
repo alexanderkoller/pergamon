@@ -1,4 +1,4 @@
-// Test 8: Legacy explicit citation (alphabetic), then switch to style bundle (numeric).
+// Switch from a manual alphabetic bundle to a built-in numeric bundle.
 // First refsection should show alphabetic labels [Doe24].
 // Second refsection should show numeric labels [1].
 
@@ -20,12 +20,12 @@
 
 = Legacy alphabetic
 #let fcite = format-citation-alphabetic()
-#let fref = format-reference(reference-label: fcite.reference-label)
+#let fref = format-reference()
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: (citation-style: fcite, reference-style: fref))[
   Article: #cite("doe2024")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography()
 ]
 
 = Style bundle numeric

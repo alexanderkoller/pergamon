@@ -1,4 +1,3 @@
-#import "bib-util.typ": style-generator
 #import "citation-styles.typ": format-citation-alphabetic, format-citation-authoryear, format-citation-numeric
 #import "reference-styles.typ": format-reference
 
@@ -17,7 +16,7 @@
   /// a reference labeler, and a citation formatter, as
   /// explained in @sec:custom-styles. Supply exactly one of
   /// `label-generator` and `global-label-generator` in the citation style.
-  /// The bundle preserves that key.
+  /// The bundle keeps the complete dictionary under `citation-style`.
   /// 
   /// -> function
   citation-factory, 
@@ -44,17 +43,9 @@
   /// -> dictionary 
   reference-parameters: (:)
 ) = {
-  let fcite = citation-factory(..citation-parameters)
-
-  let fref = reference-factory(
-    reference-label: fcite.reference-label,
-    ..reference-parameters
-  )
-
   (
-    citation-style: fcite.format-citation,
-    reference-style: fref,
-    ..style-generator(fcite)
+    citation-style: citation-factory(..citation-parameters),
+    reference-style: reference-factory(..reference-parameters),
   )
 }
 

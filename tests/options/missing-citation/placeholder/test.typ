@@ -15,15 +15,15 @@
 #let alphabetic = format-citation-alphabetic()
 #let authoryear = format-citation-authoryear()
 
-#refsection(format-citation: numeric.format-citation)[
+#refsection(style: (citation-style: numeric, reference-style: format-reference()))[
   Default numeric placeholder: #cite("missing-numeric")
 ]
 
-#refsection(format-citation: alphabetic.format-citation)[
+#refsection(style: (citation-style: alphabetic, reference-style: format-reference()))[
   Default alphabetic placeholder: #cite("missing-alphabetic")
 ]
 
-#refsection(format-citation: authoryear.format-citation)[
+#refsection(style: (citation-style: authoryear, reference-style: format-reference()))[
   Default authoryear placeholder: #cite("missing-authoryear")
 ]
 
@@ -32,7 +32,7 @@
   missing-citation-placeholder: key => [MISSING #key],
 )
 
-#refsection(format-citation: custom.format-citation)[
+#refsection(style: (citation-style: custom, reference-style: format-reference()))[
   Custom placeholder: #cite("missing-custom")
 ]
 

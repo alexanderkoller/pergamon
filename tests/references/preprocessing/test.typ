@@ -18,8 +18,9 @@
   }
 }
 #let private-data = (payload: (names: ("Doe",), count: 42))
-#refsection(style: authoryear-style())[
-  #print-bibliography(show-all: true, sorting: "nyt", label-generator: (i,r) => (private-data, "custom"))
+#let citation = format-citation-authoryear() + (label-generator: (i, r) => (private-data, "custom"))
+#refsection(style: (citation-style: citation, reference-style: format-reference()))[
+  #print-bibliography(show-all: true, sorting: "nyt")
 ]
 #context {
   let ref = reference-metadata().first().reference

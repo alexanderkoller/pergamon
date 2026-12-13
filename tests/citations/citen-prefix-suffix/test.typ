@@ -10,13 +10,11 @@
 }
 ```.text
 
-#let fcite = format-citation-authoryear()
-#let fref = format-reference(reference-label: fcite.reference-label)
 
 #add-bib-resource(bib)
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: authoryear-style())[
   citen with prefix and suffix: #citen("abid2019gradio", prefix: "see", suffix: "page 17")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography()
 ]

@@ -71,12 +71,15 @@
 
 
 #let fcite = format-citation-numeric(compact: true)
-#let fref = format-reference(reference-label: fcite.reference-label)
+#let fref = format-reference()
 
-#refsection(format-citation: fcite.format-citation)[
+#let custom = fcite + (
+  global-label-generator: fcite.global-label-generator.with(format-string: "J{:02}"),
+)
+#refsection(style: (citation-style: custom, reference-style: fref))[
   create a gap: #cite("Dorfles1969")
 
   to test \#129: #cite("bender20:_climb_nlu", "brownschmidt_2018_perspectivetaking", "test_entry2", "clls", "nodate", "xxxxx", "yyyy")
 
-  #print-bibliography(format-reference: fref, global-label-generator: fcite.global-label-generator.with(format-string: "J{:02}"), sorting: "n")
+  #print-bibliography(sorting: "n")
 ]

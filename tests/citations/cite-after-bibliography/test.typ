@@ -9,13 +9,11 @@
 }
 ```.text
 
-#let fcite = format-citation-numeric()
-#let fref = format-reference(reference-label: fcite.reference-label)
 
 #add-bib-resource(bib)
 
-#refsection(format-citation: fcite.format-citation)[
-  #print-bibliography(format-reference: fref, global-label-generator: fcite.global-label-generator)
+#refsection(style: numeric-style())[
+  #print-bibliography()
 
   Citation after bibliography: #cite("test_entry2")
 ]

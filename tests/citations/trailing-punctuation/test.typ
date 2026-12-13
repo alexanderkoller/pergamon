@@ -12,14 +12,13 @@
 
 #let fcite = format-citation-numeric()
 #let fref = format-reference(
-  reference-label: fcite.reference-label,
   format-quotes: it => it,
 )
 
 #add-bib-resource(bib)
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: (citation-style: fcite, reference-style: fref))[
   Citation: #cite("tedeschi-etal-2023-whats")
 
-  #print-bibliography(format-reference: fref, global-label-generator: fcite.global-label-generator)
+  #print-bibliography()
 ]

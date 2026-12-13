@@ -54,7 +54,6 @@
 
 #let fcite = format-citation-authoryear()
 #let fref = format-reference(
-  reference-label: fcite.reference-label,
   link-titles: false,
   subtitlepunct: ":",
   format-quotes: it => strong([<#it>]),
@@ -71,8 +70,8 @@
 
 #add-bib-resource(bib)
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: (citation-style: fcite, reference-style: fref))[
   #cite("article-full", "article-title", "book-full", "book-title", "misc-full", "misc-title")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography()
 ]

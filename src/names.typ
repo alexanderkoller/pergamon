@@ -131,16 +131,10 @@
 
 /// Parses a name-format option (such as `"{given} {family}"`) for repeated use with `format-name`.
 ///
-/// The result is a dictionary that maps name types (author, editor, etc.)
-/// to internal token arrays, which specify a sequence of literal strings and
-/// name-part accesses. The structure of this array can change in future
-/// versions of Pergamon. You should therefore treat it as opaque: obtain it from
-/// this function and pass it unchanged to `format-name`.
+/// The result is an opaque dictionary. Pass it unchanged to @format-name
+/// for each name in the list.
 ///
-/// The returned dictionary has one entry for each entry in the `format` argument,
-/// if the argument is a dictionary. If the dict argument doesn't specify a format
-/// for `*`, the default name format is inserted under `*`. If `format` is a string,
-/// the returned dictionary puts the token array under `*`.
+/// For example, to print the family name first:
 ///
 /// ```typ
 /// let parsed-format = parse-name-format("{family}, {given}")
@@ -271,9 +265,15 @@
   )
 }
 
-/// Formats a single name from a format string or dictionary. This accepts the
-/// arguments of Pergamon 0.8.0’s `format-name`. For repeated calls, use
-/// `parse-name-format` and pass the result to `format-name`.
+/// Formats one name using the same format strings as `name-format`
+/// in @format-reference. For example, to print “Bender, Emily M.”:
+///
+/// ```typ
+/// let name = (given: "Emily M.", family: "Bender")
+/// format-name-formatstr(name, format: "{family}, {given}")
+/// ```
+///
+/// To reuse a format for several names, see @parse-name-format and @format-name.
 ///
 /// -> str
 #let format-name-formatstr(

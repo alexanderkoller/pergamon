@@ -18,8 +18,7 @@
 
 #add-bib-resource(bib)
 
-#let fcite = format-citation-numeric()
-#let fref = format-reference(reference-label: fcite.reference-label, link-titles: false)
+#let fref = format-reference(link-titles: false)
 
 #show link: set text(fill: blue)
 

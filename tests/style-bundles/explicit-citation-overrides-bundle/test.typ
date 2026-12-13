@@ -1,7 +1,4 @@
-// Test 4: Explicit format-citation overrides the style bundle's citation style.
-// The citation should use compact formatting, but print-bibliography should
-// still use the bundle's reference style and label generator.
-
+// Override the citation formatter without replacing the label functions.
 #import "/lib.typ": *
 
 #let bib = ```
@@ -28,7 +25,9 @@
 
 #let fcite = format-citation-numeric(compact: true)
 
-#refsection(style: numeric-style(), format-citation: fcite.format-citation)[
+#let base = numeric-style()
+#let citation = base.citation-style + (format-citation: fcite.format-citation)
+#refsection(style: base + (citation-style: citation))[
   Two articles: #cite("doe2024", "smith2023")
 
   #print-bibliography()

@@ -14,28 +14,23 @@
 
 
 #let stresstest(citation-style, style-name, bibstring-style: "long") = {
-  let fcite = citation-style
   let fref = format-reference(
     print-date-after-authors: true,
-    reference-label: fcite.reference-label,
     print-isbn: true,
     print-url: true,
     print-doi: true,
     bibstring-style: bibstring-style
   )
 
-  refsection(format-citation: fcite.format-citation)[
+  refsection(style: (citation-style: citation-style, reference-style: fref))[
     = #style-name
 
     Here we're typesetting the stress-test examples with the #style-name reference style.
 
     #print-bibliography(
-      format-reference: fref,
       title: none,
       sorting: sorting,
       show-all: true,
-      label-generator: fcite.at("label-generator", default: auto),
-      global-label-generator: fcite.at("global-label-generator", default: auto),
     )
   ]
 

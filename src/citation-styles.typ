@@ -63,9 +63,8 @@
 /// count towards the characters considered by `maxalphanames` and `minalphanames`.
 ///
 /// The function `format-citation-alphabetic` returns a dictionary with keys
-/// `format-citation`, `label-generator`, and `reference-label`. You can use the values
-/// under these keys as arguments to `refsection`, `print-bibliography`, and `format-reference`,
-/// respectively.
+/// `format-citation`, `label-generator`, and `reference-label`. Use this dictionary
+/// as the `citation-style` component of a style bundle.
 #let format-citation-alphabetic(
     /// The maximum number of authors that will be printed in a citation string.
     /// If the actual number of authors exceeds this value, the symbol specified under
@@ -260,9 +259,8 @@
 /// (see @fig:citation-forms).
 ///
 /// The function `format-citation-authoryear` returns a dictionary with keys
-/// `format-citation`, `label-generator`, and `reference-label`. You can use the values
-/// under these keys as arguments to `refsection`, `print-bibliography`, and `format-reference`,
-/// respectively.
+/// `format-citation`, `label-generator`, and `reference-label`. Use this dictionary
+/// as the `citation-style` component of a style bundle.
 #let format-citation-authoryear(
   /// Wraps text in round brackets. The argument needs to be a function
   /// that takes one argument (`str` or `content`) and returns `content`.
@@ -308,18 +306,14 @@
   /// -> str | content
   merge-separator: ", ",
 
-  /// Formats the date component of authoryear citation labels from a parsed
-  /// date representation.
+  /// Formats the date in an author-year citation. Supply a function
+  /// that takes `(date, reference, field-name, options)` and returns
+  /// a string or `none`. For an undated work, `date` is `none`.
+  /// If the function returns `none`, the style uses `options.bibstring.nodate`.
   ///
-  /// The function receives `(date, reference, field-name,
-  /// options)` and should return a string or `none`. The returned string is used
-  /// both for the displayed citation date and for extradate collision detection.
-  /// If the reference has no parsed publication date, or if the function returns
-  /// `none`, the citation label uses `options.bibstring.nodate`.
-  ///
-  /// The `format-date` function used here should be consistent with the
-  /// `format-date` function that was passed to `format-reference`.
-  /// By default, the function `default-format-date` is used in both places.
+  /// The formatted date also determines whether works by the same author
+  /// need suffixes such as “2020a” and “2020b”. Use the same function
+  /// for the bibliography to keep the dates consistent.
   ///
   /// -> function
   format-date: default-format-date,
@@ -635,16 +629,15 @@
 /// for an example.
 ///
 /// The function `format-citation-numeric` returns a dictionary with keys
-/// `format-citation`, `global-label-generator`, and `reference-label`. You can use the values
-/// under these keys as arguments to `refsection`, `print-bibliography`, and `format-reference`,
-/// respectively.
+/// `format-citation`, `global-label-generator`, and `reference-label`. Use this dictionary
+/// as the `citation-style` component of a style bundle.
 ///
 /// Note that the `global-label-generator` of this citation style takes an optional argument
 /// `format-string` that controls how the numeric index (1, 2, 3, ...) is translated into
 /// the actual label. You can pass an oxifmt format string; by default it is `"{}"`, such that
 /// the index is rendered without any changes. If you want e.g. labels J01, J02, ...,
-/// you can pass `global-label-generator.with(format-string: "J{:02}")` to `print-bibliography`
-/// instead. Note that the numeric citation style still assumes that the labels of all
+/// replace the style’s generator with `style.global-label-generator.with(format-string: "J{:02}")`
+/// when constructing the bundle. Note that the numeric citation style still assumes that the labels of all
 /// references are different; there is no support for extradates like in the authoryear style.
 /// Thus you should probably make sure that `{}` occurs in the format string somewhere.
 #let format-citation-numeric(

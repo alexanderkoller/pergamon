@@ -13,6 +13,12 @@
 #set heading(numbering: "1.1")
 
 #let marker = text(size: 8pt)[#emoji.star]
+#let mark-reference(rendered, ref) = {
+  if "highlight" in ref.fields.at("keywords", default: ()) {
+    box(width: 0pt, move(dx: -1.5em, dy: -0.15em, marker))
+  }
+  rendered
+}
 
 
 // Alphabetic:
@@ -48,13 +54,6 @@
     // additional-fields: ("award",),
     //  period: ",",
     // additional-fields: ((reference, options) => ifdef(reference, "award", (:), award => [*#award*]),),
-
-    highlight: (x, reference, index) => {
-      if "highlight" in reference.fields.at("keywords", default: ()) {
-        place(dx: -1.5em, dy: -0.15em, marker)
-      }
-      x
-    },
 
     // Override bibstring entries like this:
     // bibstring: ("in": "In"),
@@ -223,6 +222,7 @@
 
   // #set par(hanging-indent: 1em)
   #print-bibliography(
+    highlight: mark-reference,
     sorting: sorting,
     filter: reference => not has-category(reference, "test-cat"),
 
@@ -238,6 +238,7 @@
   )
 
   #print-bibliography(
+    highlight: mark-reference,
     sorting: sorting,
     title: [References (with category "test-cat")],
     filter: reference => has-category(reference, "test-cat")

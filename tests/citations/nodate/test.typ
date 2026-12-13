@@ -9,13 +9,11 @@
 }
 ```.text
 
-#let fcite = format-citation-authoryear()
-#let fref = format-reference(reference-label: fcite.reference-label)
 
 #add-bib-resource(bib)
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: authoryear-style())[
   Citation with no date: #cite("nodate")
 
-  #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+  #print-bibliography()
 ]

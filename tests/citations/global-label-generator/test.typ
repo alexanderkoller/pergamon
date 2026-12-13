@@ -2,7 +2,7 @@
 #import "/lib.typ": *
 #import "/src/bibtypst.typ": label-sort-deduplicate, per-reference
 
-#let numeric = numeric-style()
+#let numeric = numeric-style().citation-style
 #assert("global-label-generator" in numeric and "label-generator" not in numeric)
 #assert.eq(((), 7), (numeric.global-label-generator)(7, ()))
 
@@ -43,34 +43,29 @@
 ```.text)
 
 #let print-rows = print-bibliography.with(show-all: true, sorting: none, title: none)
-#refsection(style: numeric)[
+#refsection(style: numeric-style())[
   #print-rows(filter: r => r.entry_key in ("s", "a"))
   #print-rows(filter: r => r.entry_key == "b", resume-after: auto)
   #print-rows(filter: r => r.entry_key == "c", resume-after: auto)
 ]
 
-// Explicit row generator overrides the numeric bundle.
-#refsection(style: numeric)[
-  #print-rows(
-    label-generator: row-label,
-    format-reference: (index, r) => {
-      assert.eq(index + 1, r.style.number)
-      ([#index],)
-    },
-    filter: r => r.entry_key in ("s", "a"),
-  )
+// A per-row generator gets row positions, including shorthand rows.
+#let custom = format-citation-authoryear() + (label-generator: row-label)
+#let describe(ref) = {
+  assert.eq(ref.derived.index + 1, ref.style.number)
+  [#ref.derived.index]
+}
+#refsection(style: (citation-style: custom, reference-style: describe))[
+  #print-rows(filter: r => r.entry_key in ("s", "a"))
 ]
 
-// Explicit global generator overrides a per-row bundle. The formatters
-// still see the row positions, including shorthand rows.
-#refsection(style: alphabetic-style())[
-  #let render = print-rows.with(
-    global-label-generator: numeric.global-label-generator.with(format-string: "J{:02}"),
-    format-reference: (index, r) => {
-      assert.eq(index, ("s", "a", "b", "c").position(key => key == r.entry_key) + 5)
-      ([#index],)
-    },
-  )
+// A global generator controls numbering independently of row positions.
+#let formatted = numeric + (global-label-generator: numeric.global-label-generator.with(format-string: "J{:02}"))
+#refsection(style: (citation-style: formatted, reference-style: format-reference()))[
+  #let render = print-rows.with(format-reference: r => {
+    assert.eq(r.derived.index, ("s", "a", "b", "c").position(key => key == r.entry_key) + 5)
+    [#r.derived.index]
+  })
   #render(filter: r => r.entry_key == "s", resume-after: 5)
   #render(filter: r => r.entry_key != "s", resume-after: auto)
 ]

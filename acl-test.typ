@@ -42,7 +42,6 @@
 
 #let acl-ref = format-reference(
   name-format: "{given} {family}",
-  reference-label: acl-cite.reference-label,
   format-quotes: it => it,
   print-isbn: false,
   // TODO: this needs to stay configurable, perhaps with default dictionary overriding
@@ -133,16 +132,12 @@
 )
 
 #let print-acl-bibliography() = {
-  print-bibliography(
-    format-reference: acl-ref, 
-    sorting: "nyt",
-    label-generator: acl-cite.label-generator,
-    )
+  print-bibliography(sorting: "nyt")
 }
 
 
 #show: doc => acl(
-  refsection(format-citation: acl-cite.format-citation, doc),
+  refsection(style: (citation-style: acl-cite, reference-style: acl-ref), doc),
   anonymous: false,
   title: [ACL-Pergamon test paper],
   authors: (

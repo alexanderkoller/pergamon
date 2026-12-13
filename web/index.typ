@@ -1,17 +1,40 @@
-#set document(title: "Pergamon · Bibliography management for Typst")
+#let release = read("release.txt").trim()
+#let development = sys.inputs.at("edition", default: "dev") == "dev"
+#let assets = if development { "../" } else { "" }
+#let edition = if development { "Development" } else { "v" + release }
+#set document(title: "Pergamon · " + edition + " · Bibliography management for Typst")
 #show v: none
 #show h: none
 #show align: it => it.body
 #show place: none
 #let el = html.elem
 #let pkg = toml("../typst.toml").package
-#el("link", attrs: (rel: "stylesheet", href: "manual.css"))
-#el("script", attrs: (src: "manual.js", defer: ""))
+#if not development {
+  assert.eq(pkg.version, release, message: "Release tag and package version disagree")
+}
+#show link: it => {
+  let prefix = pkg.repository + "/blob/"
+  if not development and type(it.dest) == str and it.dest.starts-with(prefix + "main/") {
+    link(it.dest.replace(prefix + "main/", prefix + release + "/"), it.body)
+  } else { it }
+}
+#el("link", attrs: (rel: "stylesheet", href: assets + "manual.css"))
+#el("script", attrs: (src: assets + "manual.js", defer: ""))
 #el("header")[
   #el("div")[
     #el("button", attrs: (id: "menu", aria-label: "Toggle navigation", aria-expanded: "false", aria-controls: "navigation"))[☰]
     #el("a", attrs: (class: "brand", href: "#top"))[Pergamon]
-    #el("span", attrs: (class: "version"))[v#pkg.version]
+    #el("details", attrs: (class: "version"))[
+      #el("summary", attrs: (aria-label: "Documentation version: " + edition))[#edition]
+      #el("section", attrs: (aria-label: "Documentation versions"))[
+        #for (name, path, selected) in (
+          ("Release " + release, "index.html", not development),
+          ("Development", "dev/index.html", development),
+        ) {
+          el("a", attrs: (href: assets + path, aria-current: if selected { "page" } else { "false" }), name)
+        }
+      ]
+    ]
     #el("a", attrs: (href: "#introduction"))[Guide]
     #el("a", attrs: (href: "#detailed-documentation"))[API reference]
     #el("a", attrs: (href: "pergamon.pdf"))[PDF ↗]
@@ -25,7 +48,7 @@
   ]
   #el("main")[
     #el("div", attrs: (id: "top"))[
-      #el("small")[Typst package manual]
+      #el("small")[#if development { [Unreleased development manual] } else { [Typst package manual · v#release] }]
       #el("h1")[Pergamon]
       #el("p")[BibLaTeX-inspired bibliography management for Typst]
       #el("a", attrs: (href: "#example"))[First example ↓]

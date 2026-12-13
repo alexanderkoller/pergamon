@@ -1,7 +1,7 @@
 #! /bin/bash
 
 # For local testing, just run ./scripts/make-release.sh VERSION
-# To prepare a public release, run ./scripts/make-release.sh VERSION --update-readme
+# For a public release, --update-readme also advances the documentation picker.
 
 set -eo pipefail
 
@@ -44,9 +44,6 @@ if [[ "$2" == "--update-readme" ]]; then
     # Update version in example.typ
     echo "Updating example.typ to version $VERSION."
     sed -i '.bak' -e "s/preview\/pergamon:[^\"]*/preview\/pergamon:$VERSION/" example.typ
-
-    # Use this opportunity to ensure the current docs are staged
-    git add $DOCS_DIR/pergamon-$VERSION.pdf
 fi
 
 # Put together release
@@ -77,4 +74,11 @@ EOF
 
 
 echo "Package is ready for release in $RELEASE_DIR."
-echo "Before committing, you should git add $DOCS_DIR/*.pdf."
+if [[ "$2" == "--update-readme" ]]; then
+    # Only promote a completed public build. The site reads the PDF from its tag.
+    git add -f -- "$DOCS_DIR/pergamon-$VERSION.pdf"
+    printf '%s\n' "$VERSION" > web/release.txt
+    git add -- web/release.txt
+    echo "Staged the release PDF and documentation version $VERSION."
+    echo "Tag the release commit as $VERSION and push the tag with or before main once published."
+fi

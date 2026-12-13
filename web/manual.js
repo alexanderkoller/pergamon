@@ -2,6 +2,16 @@ const main = document.querySelector("main");
 const chapters = document.querySelector("#chapters");
 const outline = document.querySelector("aside");
 const search = document.querySelector("nav input[type=search]");
+const versions = document.querySelector(".version");
+document.addEventListener("click", (event) => {
+  if (!versions.contains(event.target)) versions.open = false;
+});
+versions.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    versions.open = false;
+    versions.querySelector("summary").focus();
+  }
+});
 const entries = [];
 let chapter, group;
 for (const h of main.querySelectorAll("h2, h3, h4, main > h5")) {
@@ -38,6 +48,11 @@ function update() {
   const current =
     entries.findLast((e) => e.h.getBoundingClientRect().top <= 114) ||
     entries[0];
+  // Keep the hero visible when switching at the top of the manual.
+  const hash = scrollY < 10 ? "" : current.h.id;
+  for (const link of versions.querySelectorAll("a")) {
+    if (link.hash.slice(1) !== hash) link.hash = hash;
+  }
   if (current === active) return;
   active?.a.removeAttribute("aria-current");
   current.a.setAttribute("aria-current", "location");
@@ -150,9 +165,11 @@ for (const table of main.querySelectorAll("table")) {
   table.replaceWith(scroller);
   scroller.append(table);
 }
-if (location.hash)
-  document.getElementById(location.hash.slice(1))?.scrollIntoView();
-update();
+document.fonts.ready.then(() => {
+  if (location.hash)
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  update();
+});
 
 // The CSS defines defaults for both screen sizes. Keep manual overrides
 // when resizing, and let untouched controls follow the media queries.

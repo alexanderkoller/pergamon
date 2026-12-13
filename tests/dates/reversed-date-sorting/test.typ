@@ -23,16 +23,14 @@
 #add-bib-resource(bib)
 
 #let fcite = format-citation-numeric()
-#let fref = format-reference(reference-label: fcite.reference-label)
+#let fref = format-reference()
 
 #let y-of(section, key) = query(label(section + "-" + key)).first().location().position().y
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: (citation-style: fcite, reference-style: fref))[
   #cite("early", "middle", "late")
 
   #print-bibliography(
-    format-reference: fref,
-    global-label-generator: fcite.global-label-generator,
     sorting: "d",
     reversed: true,
   )
@@ -43,12 +41,10 @@
   }
 ]
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: (citation-style: fcite, reference-style: fref))[
   #cite("early", "middle", "late")
 
   #print-bibliography(
-    format-reference: fref,
-    global-label-generator: fcite.global-label-generator,
     sorting: "dd",
     reversed: true,
   )

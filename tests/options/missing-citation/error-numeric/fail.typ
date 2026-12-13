@@ -12,6 +12,6 @@
 #add-bib-resource(bib)
 #let fcite = format-citation-numeric(missing-citation: "error")
 
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: (citation-style: fcite, reference-style: format-reference()))[
   #cite("missing")
 ]

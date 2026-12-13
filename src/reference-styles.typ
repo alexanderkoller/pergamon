@@ -1074,49 +1074,13 @@
 /// The standard reference style. It is modeled after the standard
 /// bibliography style of #biblatex.
 ///
-/// A call to `format-reference` takes a number of options as argument
-/// and returns a function that will take
-/// arguments `index` and `reference` and return a rendered reference.
-/// This function is suitable as an argument to the `format-reference` parameter
-/// of `print-bibliography`, and will control how the references in this
-/// bibliography are rendered. See the documentation of `print-bibliography`
-/// for a more detailed specification of the `format-reference` function in general.
+/// Returns a function that takes a reference dictionary and produces the
+/// inline body of the entry. The sorted row index is `reference.derived.index`.
+/// The citation style supplies the label. Use `print-bibliography` to highlight
+/// the complete entry.
 ///
-/// Most of the options of `format-reference` have sensible default values.
-/// The one exception is the mandatory named argument `reference-label`,
-/// which you obtain from your citation style.
+/// -> function
 #let format-reference(
-    /// The reference labeler that should be used for this bibliography;
-    /// see @sec:custom-styles for a detailed explanation.
-    ///
-    /// The reference labeler typically comes from a citation style (e.g.
-    /// _authoryear_, _numeric_, _alphabetic_).
-    ///
-    /// Unlike the other parameters of `format-reference`, you _must_ pass
-    /// a meaningful argument for this parameter. If you leave it at the default
-    /// value of `none`, Typst will not even show you a proper error message;
-    /// it will just say "warning: layout did not converge within 5 attempts".
-    ///
-    /// -> function
-    reference-label: none,
-
-    /// Selectively highlights certain bibliography entries. The parameter
-    /// is a function that is applied at the final stage of the rendering process,
-    /// where the whole rest of the entry has already been rendered. This is
-    /// an opportunity to e.g. mark certain entries in the bibliography by
-    /// boldfacing them or prepending them with a marker symbol. See
-    /// @sec:highlighting for an example.
-    ///
-    /// The highlighting function accepts arguments `rendered-reference`
-    /// (`str` or `content` representing the reference as it is printed),
-    /// `index` (position of the reference in the bibliography), and
-    /// `reference` (the reference dictionary). It returns `content`.
-    /// The default implementation simply returns the `rendered-reference`
-    /// unmodified.
-    ///
-    /// -> function
-    highlight: (rendered-reference, index, reference) => rendered-reference,
-
     /// If `true`, titles are rendered as hyperlinks pointing to the reference's
     /// DOI or URL. When both are defined, the DOI takes precedence.
     /// -> bool
@@ -1564,13 +1528,7 @@
     let periods = make-fjoin-function(period)
     let parsed-name-format = parse-name-format(name-format)
 
-    let formatter(index, reference) = {
-      // Unfortunately, this still causes "layout did not converge" errors, rather
-      // than just printing the error message.
-      if reference-label == none {
-        panic("Please specify a reference-label argument for format-reference.")
-      }
-
+    let formatter(reference) = {
       let original-type = reference.entry_type
       if original-type in type-aliases {
         reference = type-aliases.at(original-type)(reference)
@@ -1667,17 +1625,9 @@
         }
       }
 
-      // add label if requested
-      let lbl = reference-label(index, reference)
       let finished = fjoin(".", ret, finish-with-connector: true, skip-if: ".,?!;:")
-      let highlighted = [#parbreak()#highlight(finished, reference, index)]
-
-      if lbl == none {
-        ([#highlighted],)
-      } else {
-        (lbl, highlighted)
-      }
-  }
+      [#finished]
+    }
 
   formatter
 }

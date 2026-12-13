@@ -17,14 +17,14 @@
 
 #let test-alphabetic(minalphanames, maxalphanames) = {
   let fcite = format-citation-alphabetic(minalphanames: minalphanames, maxalphanames: maxalphanames)
-  let fref = format-reference(reference-label: fcite.reference-label)
+  let fref = format-reference()
 
 
-  refsection(format-citation: fcite.format-citation)[
+  refsection(style: (citation-style: fcite, reference-style: fref))[
     = Minalphanames: #minalphanames, maxalphanames: #maxalphanames
     Article with URL: #cite("abid2019gradio")
 
-    #print-bibliography(format-reference: fref, label-generator: fcite.label-generator)
+    #print-bibliography()
   ]
 }
 

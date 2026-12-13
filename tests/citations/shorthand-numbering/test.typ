@@ -15,9 +15,10 @@
 ```.text)
 #let style = format-citation-numeric(compact: true, compact-separator: "-")
 #let generate = style.global-label-generator.with(format-string: "J{:02}")
-#refsection(style: numeric-style())[
+#let customized = style + (global-label-generator: generate)
+#refsection(style: (citation-style: customized, reference-style: format-reference()))[
   #cite("s","b","a","t","c","d","e")
-  #let print = print-bibliography.with(global-label-generator: generate, sorting: "t", resume-after: auto)
+  #let print = print-bibliography.with(sorting: "t", resume-after: auto)
   #print(filter: r => r.entry_key in ("s","t"), resume-after: 5)
   #print(filter: r => false)
   #print(filter: r => r.entry_key in ("a","b","c"), reversed: true)

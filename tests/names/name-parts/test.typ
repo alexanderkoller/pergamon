@@ -165,11 +165,9 @@
 }
 
 #let fcite = format-citation-authoryear()
-#refsection(format-citation: fcite.format-citation)[
+#refsection(style: (citation-style: fcite, reference-style: format-reference()))[
   #cite("sort-a", "sort-b")
   #print-bibliography(
-    format-reference: format-reference(reference-label: fcite.reference-label),
-    label-generator: fcite.label-generator,
     sorting: "n",
     use-prefix-in-sorting: true,
   )
