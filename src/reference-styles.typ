@@ -164,11 +164,19 @@
 
 
 
+// The publication date belongs either to the leading credit or to the
+// driver's usual date position. Both positions include disambiguation.
+#let trailing-date(reference, options) = {
+  if not options.print-date-after-authors {
+    date-with-extradate(reference, options)
+  }
+}
+
 // standard.bbx issue+date
 #let issue-date = with-default("issue-date", (reference, options) => {
   spaces(
     printfield(reference, "issue", options),
-    ifen(not options.print-date-after-authors, () => date-with-extradate(reference, options)),
+    trailing-date(reference, options),
     format: options.format-parens
   )
 })
@@ -500,7 +508,7 @@
       printfield(reference, "location", options), // Biblatex: printlist{location}
       if xxx != none { printfield(reference, xxx, options) } else { none }
     ),
-    ifen(not options.print-date-after-authors, () => date-with-extradate(reference, options))
+    trailing-date(reference, options)
   )
 }
 
@@ -870,7 +878,7 @@
         printfield(reference, "note", options),
       ),
       printfield(reference, "organization", options),
-      printfield(reference, "date", options),
+      trailing-date(reference, options),
       doi-eprint-url(reference, options),
       addendum-pubstate(reference, options)
     )
@@ -889,7 +897,7 @@
       type-number-location(reference, options),
       byholder(reference, options),
       printfield(reference, "note", options),
-      printfield(reference, "date", options),
+      trailing-date(reference, options),
       doi-eprint-url(reference, options),
       addendum-pubstate(reference, options)
     )

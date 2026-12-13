@@ -110,8 +110,20 @@
   sign + digits
 }
 
-// Formats a year for human-readable output, converting years before 1 CE to BCE.
-#let default-format-date-era(year, field-name, options) = {
+/// Formats a year for human-readable output, converting years before 1 CE to BCE.
+///
+/// -> str
+#let default-format-date-era(
+  /// Astronomical year. Zero denotes 1 BCE.
+  /// -> int
+  year,
+  /// Name of the date field, such as `date` or `urldate`.
+  /// -> str
+  field-name,
+  /// Formatting options supplied to the date formatter.
+  /// -> dictionary
+  options,
+) = {
   if year < 1 {
     str(1 - year) + " BCE"
   } else {
@@ -128,8 +140,23 @@
   }
 }
 
-// Formats only the calendar-date part of a date-time dictionary.
-#let default-format-calendar-date(datetime, field-name, options, style) = {
+/// Formats only the calendar-date part of a date-time dictionary.
+///
+/// -> str
+#let default-format-calendar-date(
+  /// Parsed date-time with a year and optional month, day, and time.
+  /// -> dictionary
+  datetime,
+  /// Name of the date field, such as `date` or `urldate`.
+  /// -> str
+  field-name,
+  /// Formatting options supplied to the date formatter.
+  /// -> dictionary
+  options,
+  /// Calendar style, one of `"long"`, `"short"`, or `"iso"`.
+  /// -> str
+  style,
+) = {
   let year = format-year(datetime.year, field-name, options, style)
   let month = datetime.at("month", default: none)
   let day = datetime.at("day", default: none)
@@ -194,8 +221,20 @@
   ret
 }
 
-// Formats a date-time dictionary, adding its nested time-of-day when requested.
-#let default-format-datetime(datetime, field-name, options) = {
+/// Formats a date-time dictionary, adding its nested time-of-day when requested.
+///
+/// -> str
+#let default-format-datetime(
+  /// Parsed date-time with a year and optional month, day, and time.
+  /// -> dictionary
+  datetime,
+  /// Name of the date field, such as `date` or `urldate`.
+  /// -> str
+  field-name,
+  /// Formatting options supplied to the date formatter.
+  /// -> dictionary
+  options,
+) = {
   let style = if field-name == "urldate" { "short" } else { "long" }
   let ret = default-format-calendar-date(datetime, field-name, options, style)
   let time = datetime.at("time", default: none)
@@ -207,8 +246,23 @@
   }
 }
 
-// Formats a parsed date range, including open-ended ranges.
-#let default-format-date-range(start, end, field-name, options) = {
+/// Formats a parsed date range, including open-ended ranges.
+///
+/// -> str
+#let default-format-date-range(
+  /// First date-time, or `none` for an open start.
+  /// -> dictionary | none
+  start,
+  /// Last date-time, or `none` for an open end.
+  /// -> dictionary | none
+  end,
+  /// Name of the date field, such as `date` or `urldate`.
+  /// -> str
+  field-name,
+  /// Formatting options supplied to the date formatter.
+  /// -> dictionary
+  options,
+) = {
   let sep = "–"
   let fmt = datetime => default-format-datetime(datetime, field-name, options)
 
@@ -223,18 +277,57 @@
   }
 }
 
-// Marks an already-rendered date as uncertain.
-#let default-format-date-uncertain(rendered, field-name, options) = {
+/// Marks an already-rendered date as uncertain.
+///
+/// -> str
+#let default-format-date-uncertain(
+  /// Date text to mark.
+  /// -> str
+  rendered,
+  /// Name of the date field, such as `date` or `urldate`.
+  /// -> str
+  field-name,
+  /// Formatting options supplied to the date formatter.
+  /// -> dictionary
+  options,
+) = {
   rendered + "?"
 }
 
-// Marks an already-rendered date as approximate.
-#let default-format-date-approximate(rendered, field-name, options) = {
+/// Marks an already-rendered date as approximate.
+///
+/// -> str
+#let default-format-date-approximate(
+  /// Date text to mark.
+  /// -> str
+  rendered,
+  /// Name of the date field, such as `date` or `urldate`.
+  /// -> str
+  field-name,
+  /// Formatting options supplied to the date formatter.
+  /// -> dictionary
+  options,
+) = {
   "ca. " + rendered
 }
 
-// Formats a parsed date value, including kind, range, and approximate/uncertain markers.
-#let default-format-date(date, reference, field-name, options) = {
+/// Formats a parsed date value, including kind, range, and approximate/uncertain markers.
+///
+/// -> str | none
+#let default-format-date(
+  /// Parsed date, or `none` when the field is absent.
+  /// -> dictionary | none
+  date,
+  /// Reference containing the field.
+  /// -> dictionary
+  reference,
+  /// Name of the date field, such as `date` or `urldate`.
+  /// -> str
+  field-name,
+  /// Formatting options supplied to the date formatter.
+  /// -> dictionary
+  options,
+) = {
   if date == none {
     return none
   }

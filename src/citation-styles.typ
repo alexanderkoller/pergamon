@@ -2,7 +2,7 @@
 
 #import "bibstrings.typ": default-long-bibstring, default-short-bibstring
 #import "bib-util.typ": fd, ifdef, type-aliases, nn, concatenate-names
-#import "names.typ": is-andothers-name, labelalpha-name, first-codepoints
+#import "names.typ": is-andothers-name, labelalpha-name, first-characters
 #import "dates.typ": get-date, date-year, default-format-date, format-signed-year
 #import "templating.typ": fjoin
 
@@ -177,9 +177,9 @@
   let label-generator(index, reference) = {
     let title-abbreviation(title) = {
       let trimmed = title.trim()
-      let words = trimmed.split(regex("[^A-Za-z0-9]+")).filter(word => word != "")
+      let words = trimmed.split(regex("[^\p{L}\p{M}\p{N}]+")).filter(word => word != "")
       let base = if words.len() > 0 { words.first() } else { trimmed }
-      first-codepoints(base, labelalpha)
+      first-characters(base, labelalpha)
     }
 
     let shorthand = fd(reference, "shorthand", (:))
@@ -649,7 +649,7 @@
 /// Thus you should probably make sure that `{}` occurs in the format string somewhere.
 #let format-citation-numeric(
     /// Determines whether sequences of three or more subsequent citation indices
-    /// should be compacted into a range. If `true`, a citation [1, 2, 3, 5, 6]
+    /// with the same format string should be compacted into a range. If `true`, a citation [1, 2, 3, 5, 6]
     /// is instead rendered as [1--3, 5, 6].
     ///
     /// Note that the citation style does not do anything particular to sort
@@ -711,75 +711,40 @@
           let index = label-data.index
           let format-string = label-data.format-string
           let formatted = strfmt(format-string, index)
-          (index, link(label(lbl), formatted))
+          (index: index, format: format-string, body: link(label(lbl), formatted))
         }
       }
     })
 
-    let joined = if compact {
-      // If "compact" is requested, we suppress subsequent numbers in runs
-      // of at least three: 1, 2, 3, 5, 6 becomes [1-3, 5, 6].
-      // This requires a bit of indexing gymnastics.
-      let pieces = ()
-      let last-emitted-ix = none
-
-      for (i, cit) in individual-citations.enumerate() {
-        if type(cit) == array {
-          let this-ix = cit.at(0)
-
-          // index of previous citation in group, if exists
-          let prev-ix = if i > 0 and type(individual-citations.at(i - 1)) == array {
-            individual-citations.at(i - 1).at(0)
-          } else {
-            -100
-          }
-
-          // index of next citation in group, if exists
-          let next-ix = if i < individual-citations.len() - 1 and type(individual-citations.at(i + 1)) == array {
-            individual-citations.at(i+1).at(0)
-          } else {
-            -100
-          }
-
-          if i == 0 {
-            // first element in citation doesn't get a separator
-            pieces.push(cit.at(1))
-            last-emitted-ix = this-ix
-          } else if prev-ix == this-ix - 1 {
-            // continue range
-            if next-ix == this-ix + 1 {
-              // ignore this citation, it is inside a compact range
-            } else {
-              // last citation of compact range
-              if last-emitted-ix == this-ix - 1 {
-                pieces.push(citation-separator)
-              } else {
-                pieces.push(compact-separator)
-              }
-              pieces.push(cit.at(1))
-              last-emitted-ix = this-ix
-            }
-          } else {
-            // start new range
-            pieces.push(citation-separator)
-            pieces.push(cit.at(1))
-            last-emitted-ix = this-ix
-          }
-        } else {
-          // undefined citation - not an array
-          if i > 0 {
-            pieces.push(citation-separator)
-          }
-          pieces.push(cit)
-          last-emitted-ix = none
-        }
+    // Only consecutive numbers in the same format belong to one range.
+    // Shorthands and missing citations are standalone content.
+    let pieces = ()
+    let i = 0
+    while i < individual-citations.len() {
+      let first = individual-citations.at(i)
+      i += 1
+      if type(first) != dictionary {
+        pieces.push(first)
+        continue
       }
 
-      pieces.join("")
-    } else {
-      // non-compact
-      individual-citations.map(x => if type(x) == array { x.at(1) } else { x }).join(citation-separator)
+      let start = i - 1
+      while compact and i < individual-citations.len() {
+        let next = individual-citations.at(i)
+        if type(next) != dictionary or next.format != first.format or next.index != first.index + (i - start) {
+          break
+        }
+        i += 1
+      }
+
+      if i - start >= 3 {
+        pieces.push(first.body + compact-separator + individual-citations.at(i - 1).body)
+      } else {
+        pieces.push(first.body)
+        if i - start == 2 { pieces.push(individual-citations.at(i - 1).body) }
+      }
     }
+    let joined = pieces.join(citation-separator)
 
     if form != "n" {
       format-brackets(joined)

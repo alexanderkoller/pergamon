@@ -60,3 +60,12 @@
   let alpha = format-citation-alphabetic()
   assert.eq((alpha.label-generator)(0, prepare(bibliography.get().prefix)).first().label, "vGen+20")
 }
+
+// Dates and names share reference.parsed, but a date is never a name list.
+#context {
+  let raw = bibliography.get().all
+  raw.fields.insert("labelnamefield", "date")
+  let ref = preprocess-reference(raw, ("origdate", "date", "author"))
+  assert.eq(ref.derived.labelname.source, "author")
+  assert.eq(ref.derived.labelname.value, ref.parsed.author)
+}

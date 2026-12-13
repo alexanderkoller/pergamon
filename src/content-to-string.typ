@@ -63,7 +63,7 @@
   squashed
 }
 
-#let IGNORED_ELEMENTS = (
+#let ignored-elements = (
   "bibliography",
   "cite",
   "display",
@@ -126,13 +126,13 @@
 ///   - label, e.g., `<no-wc>`
 ///  Default value includes equations and elements without child content or
 ///  text:
-///  #wordometer.IGNORED_ELEMENTS.sorted().map(repr).map(raw).join([, ],
+///  #wordometer.ignored-elements.sorted().map(repr).map(raw).join([, ],
 ///  last: [, and ]).
 ///
 ///  To exclude figures, but include figure captions, pass the name
 ///  `"figure-body"` (which is not a real element). To include figure bodies,
 ///  but exclude their captions, pass the name `"caption"`.
-#let map-tree(f, content, exclude: IGNORED_ELEMENTS) = {
+#let map-tree(f, content, exclude: ignored-elements) = {
   if content == none { return none }
   if type(content) == str { return content }
 

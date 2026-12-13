@@ -1,0 +1,64 @@
+name: Documentation
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Supersede stale builds on the same ref without interrupting an active deployment.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: documentation-build-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: '0.15.0'
+
+      # Pergamon currently imports @local/citegeist. Build its pinned release
+      # outside the published directory until the import moves to @preview.
+      - uses: actions/checkout@v6
+        with:
+          repository: alexanderkoller/typst-citegeist
+          ref: 73f2188b8fed69e7983f8f83a31c6a844c6fb63f # 0.4.0
+          path: citegeist
+          persist-credentials: false
+      - name: Build Citegeist
+        working-directory: citegeist
+        run: |
+          rustup target add wasm32-unknown-unknown
+          bash scripts/make-release.sh 0.4.0
+          mkdir -p "$RUNNER_TEMP/packages/local"
+          cp -R release/preview/citegeist "$RUNNER_TEMP/packages/local/"
+      - name: Compile HTML and PDF
+        env:
+          TYPST_PACKAGE_PATH: ${{ runner.temp }}/packages
+        run: ./web/build.sh
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web/dist
+
+  deploy:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

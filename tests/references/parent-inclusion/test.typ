@@ -80,3 +80,21 @@
     "xref-child-a", "xref-child-b", "xref-parent",
   ))
 }
+
+#import "/tests/helpers.typ": reference-metadata
+#context {
+  let rows = reference-metadata()
+  let entry(key) = rows.find(row => row.key == key).reference
+  let child = entry("cross-child-a")
+  assert.eq(child.fields.publisher, "Parent Press")
+  assert.eq(child.fields.booktitle, "Crossref Parent")
+  assert.eq(child.parsed.editor.first().family, "Parent")
+  assert.eq(child.parsed.date.start.year, 2020)
+  assert.eq(child.derived.labelname.source, "author")
+  // The journal itself is below threshold, but inheritance still applies.
+  let article = entry("article-child")
+  assert.eq(article.fields.journaltitle, "Journal of Crossref Data")
+  assert.eq(article.parsed.date.start.year, 2024)
+  assert("publisher" not in entry("xref-child-a").fields)
+  assert.eq(entry("xref-child-a").parsed.date.start.year, 2022)
+}

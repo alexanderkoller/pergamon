@@ -1,4 +1,4 @@
-#import "lib.typ": *
+#import "../lib.typ": *
 
 #show link: set text(fill: blue)
 #set par(justify: true)
@@ -10,7 +10,7 @@
 )
 
 #let sorting = "nyt"
-#add-bib-resource(read("bibs/biblatex-examples.bib"))
+#add-bib-resource(read("../bibs/biblatex-examples.bib"))
 
 
 #let stresstest(citation-style, style-name, bibstring-style: "long") = {

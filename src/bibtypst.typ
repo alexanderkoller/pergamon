@@ -730,49 +730,23 @@
 // order in which parsed name fields are used for "n" sorting
 #let namefield-sort-order = ("sortname", "author", "editor", "translator")
 
-#let populate-labelname(ref, labelname-fields) = {
-  let labelname-field = fd(ref, "labelnamefield", (:))
-  if labelname-field != none {
-    // if labelnamefield specified, try to populate labelname from it
-    let value = ref.parsed.at(labelname-field, default: none)
+// A per-entry override has priority over the bibliography defaults.
+// Only name lists qualify for labelname, even though parsed also holds dates.
+#let populate-label-source(ref, target, candidates) = {
+  let preferred = fd(ref, target + "field", (:))
+  if preferred != none { candidates = (preferred,) + candidates }
+  for field in candidates {
+    let value = if target == "labelname" {
+      let names = ref.parsed.at(field, default: none)
+      if type(names) == array and names.len() > 0 { names }
+    } else {
+      fd(ref, field, (:))
+    }
     if value != none {
-      ref.derived.insert("labelname", (value: value, source: labelname-field))
+      ref.derived.insert(target, (value: value, source: field))
+      break
     }
   }
-
-  if "labelname" not in ref.derived {
-    // if populating from labelnamefield didn't work, try the labelname-fields
-    for fieldname in labelname-fields {
-      let value = ref.parsed.at(fieldname, default: none)
-      if value != none {
-        ref.derived.insert("labelname", (value: value, source: fieldname))
-        break
-      }
-    }
-  }
-
-  ref
-}
-
-#let populate-labeltitle(ref, labeltitle-fields) = {
-  let labeltitle-field = fd(ref, "labeltitlefield", (:))
-  if labeltitle-field != none {
-    let value = fd(ref, labeltitle-field, (:))
-    if value != none {
-      ref.derived.insert("labeltitle", (value: value, source: labeltitle-field))
-    }
-  }
-
-  if "labeltitle" not in ref.derived {
-    for fieldname in labeltitle-fields {
-      let value = fd(ref, fieldname, (:))
-      if value != none {
-        ref.derived.insert("labeltitle", (value: value, source: fieldname))
-        break
-      }
-    }
-  }
-
   ref
 }
 
@@ -815,8 +789,8 @@
   ref = preprocess-reference-dates(ref)
   ref.insert("style", (:))
 
-  ref = populate-labelname(ref, labelname-fields)
-  ref = populate-labeltitle(ref, labeltitle-fields)
+  ref = populate-label-source(ref, "labelname", labelname-fields)
+  ref = populate-label-source(ref, "labeltitle", labeltitle-fields)
   ref = populate-sortstr(ref)
 
   ref

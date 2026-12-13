@@ -28,3 +28,9 @@
   #print-bibliography(minxrefs: 1)
 ]
 #context assert.eq(reference-metadata().map(it => it.key), ("child", "child", "orphan", "parent"))
+
+// A threshold counts distinct children, even with repeated links.
+#assert.eq(expand(("a", "a")), ("a",))
+#assert.eq(expand-parent-references(("x",), (
+  x: (fields: (xref: "p, p")), p: (fields: (:)),
+)), ("x",))

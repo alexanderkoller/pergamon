@@ -156,10 +156,9 @@
   let xref-counts = (:)
 
   for key in selected-keys {
-    if not key in selected {
-      selected.insert(key, true)
-      ret.push(key)
-    }
+    if key in selected { continue }
+    selected.insert(key, true)
+    ret.push(key)
 
     if key in bib {
       let reference = bib.at(key)
@@ -171,7 +170,7 @@
         }
       }
 
-      for xref in parse-key-list(fd(reference, "xref", (:))) {
+      for xref in parse-key-list(fd(reference, "xref", (:))).dedup() {
         xref-counts.insert(xref, xref-counts.at(xref, default: 0) + 1)
       }
     }

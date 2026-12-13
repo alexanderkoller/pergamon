@@ -46,8 +46,8 @@
   }
 }
 
-#let first-codepoints(value, width) = {
-  let chars = value.codepoints()
+#let first-characters(value, width) = {
+  let chars = value.clusters()
   chars.slice(0, calc.min(width, chars.len())).join("")
 }
 
@@ -56,7 +56,7 @@
   let family-part = if family-width == none {
     family
   } else {
-    first-codepoints(family, family-width)
+    first-characters(family, family-width)
   }
 
   prefix-labelalpha(name-parts-dict) + family-part
@@ -271,10 +271,11 @@
   )
 }
 
-// Formats a name directly from a name-format string or string dictionary.
-// This is the function that was called `format-name` until Pergamon 0.8.0.
-// We retain it only to facilitate migration to 0.9.0; use `parse-name-format`
-// and the new `format-name` instead.
+/// Formats a single name from a format string or dictionary. This accepts the
+/// arguments of Pergamon 0.8.0’s `format-name`. For repeated calls, use
+/// `parse-name-format` and pass the result to `format-name`.
+///
+/// -> str
 #let format-name-formatstr(
   /// A name-part dictionary.
   /// -> dictionary

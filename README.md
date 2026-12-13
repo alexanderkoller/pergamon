@@ -42,7 +42,15 @@ The following piece of code typesets a bibliography using Pergamon.
 ```typ
 #import "@preview/pergamon:0.8.0": *
 
-#add-bib-resource(read("bibliography.bib"))
+#add-bib-resource("
+@inproceedings{bender20:_climb_nlu,
+  author = {Emily M. Bender and Alexander Koller},
+  title = {Climbing towards NLU: On Meaning, Form, and Understanding
+           in the Age of Data},
+  booktitle = {Proceedings of the 58th Annual Meeting of the
+               Association for Computational Linguistics (ACL)},
+  year = {2020}
+}")
 
 #refsection(style: numeric-style())[
   ... some text here ... 

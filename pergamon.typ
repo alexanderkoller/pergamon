@@ -3,6 +3,8 @@
 #import "@preview/zebraw:0.5.5": *
 #import "lib.typ": * // current version of Pergamon
 #let dev = pergamon-dev
+#import "web/manual.typ" as manual
+#let zebraw = manual.listing.with(zebraw)
 
 #let darkblue = blue.darken(20%)
 #show link: set text(fill: darkblue)
@@ -50,7 +52,7 @@
 // for the examples
 #add-bib-resource(read("bibs/bibliography.bib"))
 
-#align(center)[
+#context if target() == "paged" { align(center)[
   #text(size: 24pt)[*#bibtypst*]\
   #v(0em)
   #biblatex\-inspired bibliography management for Typst\
@@ -58,13 +60,13 @@
   #v(0.5em)
   v#version, #date\
   #link("https://www.coli.uni-saarland.de/~koller/")[Alexander Koller]
-]
+] }
 
 
 
 #show heading: set block(above: 2em, below: 1em)
 
-#outline(depth: 2)
+#context if target() == "paged" { outline(depth: 2) }
 
 #show heading.where(level: 1): set heading(numbering: "1.1")
 #show heading.where(level: 2): set heading(numbering: "1.1")
@@ -124,7 +126,7 @@ see also #link("https://github.com/alexanderkoller/pergamon/blob/main/example.pd
 
 
 #figure(
-  box(stroke: 1pt, inset: 6pt)[
+  manual.preview[
     #set align(left)
 
     #refsection(style: numeric-style())[
@@ -250,7 +252,7 @@ Entry type aliases are resolved as in #biblatex (e.g. `software` to `misc`).
 
 
 #figure(
-  box(stroke: 1pt, inset: 6pt)[
+  manual.preview[
     #set align(left)
     #let style = format-citation-numeric()
 
@@ -327,7 +329,7 @@ in square brackets rather than round ones, you can replace line 4 in the above e
 )
 
 #figure(
-  box(stroke: 1pt, inset: 6pt)[
+  manual.preview[
     #set align(left)
 
     #refsection(style: alphabetic-style())[
@@ -345,7 +347,7 @@ in square brackets rather than round ones, you can replace line 4 in the above e
 
 
 #figure(
-  box(stroke: 1pt, inset: 6pt)[
+  manual.preview[
     #set align(left)
 
     #refsection(style: authoryear-style())[
@@ -441,7 +443,7 @@ these formatting functions.
 
 
 #figure(
-  box(stroke: 1pt, inset: 6pt)[
+  manual.preview[
     #set align(left)
     #let style = format-citation-authoryear()
 
@@ -480,7 +482,6 @@ as shown below:
 
 #zebraw(lang: false,
 ```typ
-#import "@preview/pergamon:0.8.0": *
 #let dev = pergamon-dev
 
 #print-bibliography(
@@ -736,7 +737,7 @@ highlight my name in a reference, I could use the following call:
 ```)
 
 #figure(
-  box(stroke: 1pt, inset: 6pt)[
+  manual.preview[
     #set align(left)
     #let style = format-citation-authoryear()
 
@@ -938,7 +939,7 @@ This will place a marker before each reference with the "highlight" keyword, and
 all other references unchanged.
 
 #figure(
-  box(stroke: 1pt, inset: 6pt)[
+  manual.preview[
     #set align(left)
     #let style = format-citation-authoryear()
 
@@ -1249,10 +1250,9 @@ These are functions implementing the base functionality of #bibtypst, such as `c
 
 #v(1em)
 #let docs = tidy.parse-module(read("src/bibtypst.typ"), scope: scope)
-#tidy.show-module(
+#manual.reference(
   docs,
   break-param-descriptions: true,
-  style: tidy.styles.default,
   show-outline: false,
   // scope: (:) // (bibtypst: "X")
 )
@@ -1265,7 +1265,7 @@ Here we explain the builtin reference style.
 #v(1em)
 
 #let style-docs = tidy.parse-module(read("src/reference-styles.typ"), scope: scope)
-#tidy.show-module(style-docs, style: tidy.styles.default, show-outline: false, break-param-descriptions: true)
+#manual.reference(style-docs, show-outline: false, break-param-descriptions: true)
 
 
 == Builtin citation styles
@@ -1275,7 +1275,7 @@ Here we explain the builtin citation styles.
 #v(1em)
 
 #let style-docs = tidy.parse-module(read("src/citation-styles.typ"), scope: scope)
-#tidy.show-module(style-docs, style: tidy.styles.default, show-outline: false, break-param-descriptions: true)
+#manual.reference(style-docs, show-outline: false, break-param-descriptions: true)
 
 
 == Style bundles
@@ -1286,7 +1286,7 @@ The following functions construct style bundles and provide the
 #v(1em)
 
 #let x = tidy.parse-module(read("src/style-bundles.typ"), scope: scope)
-#tidy.show-module(x, style: tidy.styles.default, show-outline: false)
+#manual.reference(x, show-outline: false)
 
 
 == Utility functions
@@ -1297,13 +1297,16 @@ You might also look at the functions that #link("https://github.com/alexanderkol
 in customizing or defining styles.
 
 #let x = tidy.parse-module(read("src/bib-util.typ"), scope: scope)
-#tidy.show-module(x, style: tidy.styles.default, show-outline: false)
+#manual.reference(x, show-outline: false)
 
 #let x = tidy.parse-module(read("src/names.typ"), scope: scope)
-#tidy.show-module(x, style: tidy.styles.default, show-outline: false)
+#manual.reference(x, show-outline: false)
+
+#let x = tidy.parse-module(read("src/dates.typ"), scope: scope)
+#manual.reference(x, show-outline: false)
 
 #let x = tidy.parse-module(read("src/bibstrings.typ"), scope: scope)
-#tidy.show-module(x, style: tidy.styles.default, show-outline: false)
+#manual.reference(x, show-outline: false)
 
 
 = Differences from #biblatex
@@ -1323,7 +1326,10 @@ You can compare:
 - #link("https://github.com/alexanderkoller/pergamon/blob/main/examples/stresstest-compiled-with-biblatex.pdf")[stresstest-compiled-with-biblatex.pdf],
   the result of rendering the same bibliography with #biblatex (using #link("https://github.com/alexanderkoller/pergamon/blob/main/biblatex-playground/stresstest-compiled-with-biblatex.tex")[this tex file]).
 
-Note that a handful of bib entries cause #pergamon to crash; these are in #link("https://github.com/alexanderkoller/pergamon/blob/main/bibs/unsupported-biblatex-examples.bib")[unsupported-biblatex-examples]. These all involve the use of `crossref`, `set`, or `label` in bib entries without authors or editors.
+#llm-content[
+Compile the example from the repository root with
+`typst compile --root . examples/biblatex-stresstest.typ`.
+]
 
 
 // #v(-1em)
@@ -1364,26 +1370,42 @@ to parse #bibtex files, and that crate requires the syntax variant.
   no support for `editora` and similar fields (#issue(104)). Furthermore, when the same
   person has multiple roles, these are printed separately and not aggregated (#issue(103)).
 #llm-content[
-- Anonymous entries without an author, editor, or translator can be cited when they provide
-  title-like data, `label`, or `shorthand`. `label` is used as a fallback by styles that need
-  one; `shorthand` overrides the ordinary citation label.
+- Anonymous entries can use title-based labels when the entry type permits
+  missing names. For example, a `manual` needs only a title, while a `book`
+  or `misc` still requires an author, editor, or translator.
+- Month names follow the bibliography strings. The default date formatter
+  uses English for `before`, `after`, `ca.`, and `BCE`.
 ]
 - `set`, `related`, and `pageref` are not yet supported.
 
 
 = Changelog
 
-==== Changes in 0.9.0 (2026-07-22)
-- Bumped to Citegeist 0.3.1 and Typst Biblatex 0.12. Bibliography reading should now be much faster, and error reporting is much improved.
-- Name printing is now at #biblatex parity: prefixes, suffixes, initials all handled correctly.
-- Full support for #biblatex dates: ranges, uncertain, approximate, BCE. Date formatting can be configured by the user, e.g. to print `origdate` (thanks to ironupiwada for the suggestion).
-#llm-content[
-- Added BibLaTeX-style fallback labels for anonymous entries: `label`, `shorthand`, and
-  title-derived labels now work in the built-in citation styles.
-]
+==== Changes in 0.9.0 (unreleased)
 - Support for `crossref`, `xref`, and `xdata`: crossref picks up parent data, and crossref/xref parents are included in the bibliography if enough children are.
 - More flexible handling of undefined and duplicated reference keys (thanks to navdeeprana, augustebaum, and Nasenbaer39 for suggestions).
 - Multiple small improvements and bugfixes (thanks to mo-mit, cuzbog, and maxnoe for the issues).
+#llm-content[
+- Citegeist 0.4.0 supplies parsed names and dates. Name formats support
+  prefixes, suffixes, and initials. Date formats support ranges, uncertainty,
+  approximation, and BCE years. Use `format-date` to customize the output
+  (thanks to ironupiwada for the suggestion).
+- Anonymous entries can use `label` or a title in author-year and alphabetic
+  citations. A `shorthand` replaces the citation label in all three styles
+  and consumes no number in the numeric style.
+
+*Upgrading custom styles from 0.8.0*
+
+- Replace `reference.fields.parsed-author` with `reference.parsed.author`.
+  See @sec:reference for the new locations of parsed dates, derived fields,
+  and style data.
+- Rename calls to the old `format-name` to `format-name-formatstr`, or
+  prepare the format once with `parse-name-format` for the new `format-name`.
+- When wiring the numeric style manually, pass
+  `global-label-generator: style.global-label-generator` to `print-bibliography`.
+  With `numeric-style()`, the bundle supplies this automatically.
+]
+
 
 ==== Changes in 0.8.0 (2026-03-29)
 - Introduced style bundles.

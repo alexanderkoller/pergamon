@@ -3,11 +3,13 @@
 # For local testing, just run ./scripts/make-release.sh VERSION
 # To prepare a public release, run ./scripts/make-release.sh VERSION --update-readme
 
+set -eo pipefail
+
 VERSION=$1
 
-if [ -z "$VERSION" ];
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]];
 then
-    echo "You need to specify a version number."
+    echo "Specify a version number such as 0.9.0."
     exit 1
 fi
 
@@ -28,6 +30,7 @@ cp typst.toml $RELEASE_DIR
 
 # Generate up-to-date documentation (using new version)
 typst compile pergamon.typ
+typst compile example.typ
 mkdir -p $DOCS_DIR
 cp pergamon.pdf $DOCS_DIR/pergamon-$VERSION.pdf
 cp $DOCS_DIR/pergamon-$VERSION.pdf $DOCS_DIR/pergamon-latest.pdf
@@ -58,7 +61,9 @@ cp LICENSE $RELEASE_DIR/
 mkdir -p $RELEASE_DIR/docs/materials
 cp $DOCS_DIR/pergamon-$VERSION.pdf $RELEASE_DIR/docs/
 cp $DOCS_DIR/materials/example-output.png $RELEASE_DIR/docs/materials/
-cp example.typ $RELEASE_DIR/
+sed -e '/^\/\/ #import "@preview\/pergamon:/d' \
+    -e "s|^#import \"lib.typ\"|#import \"@preview/pergamon:$VERSION\"|" \
+    example.typ > "$RELEASE_DIR/example.typ"
 cp example.pdf $RELEASE_DIR/
 cat >> $RELEASE_DIR/typst.toml <<EOF
 
