@@ -85,21 +85,6 @@ header a:hover {
     serif;
   letter-spacing: -1px;
 }
-.brand:before {
-  content: "";
-  display: inline-block;
-  width: 23px;
-  height: 20px;
-  margin-right: 10px;
-  border-block: 3px double #f4c697;
-  background: repeating-linear-gradient(
-    90deg,
-    transparent 0 3px,
-    #f4c697 3px 5px,
-    transparent 5px 6px
-  );
-  vertical-align: -2px;
-}
 .version {
   margin-right: auto;
   margin-left: -14px;
@@ -224,7 +209,7 @@ main {
   overflow-wrap: anywhere;
 }
 #top {
-  background: url(library.svg) right center/37% auto no-repeat;
+  background: url(pergamon-altar.svg) right center/37% auto no-repeat;
   padding: 32px 0 42px;
   border-bottom: 1px solid var(--rule);
 }
@@ -537,9 +522,6 @@ main :is(p, li) code {
   .brand {
     margin-right: auto;
   }
-  .brand:before {
-    display: none;
-  }
   header div {
     font-size: 12px;
   }
@@ -624,62 +606,6 @@ nav input[type="search"] {
     font-size: 16px;
   }
 }
-#adjust {
-  position: fixed;
-  bottom: 15px;
-  right: 15px;
-  z-index: 6;
-  border: 1px solid #ccd7d3;
-  background: #fff;
-  border-radius: 10px;
-  font:
-    14px/1.5 -apple-system,
-    sans-serif;
-  box-shadow: 0 3px 20px #0001;
-  max-height: 85vh;
-  overflow: auto;
-}
-#adjust summary {
-  cursor: pointer;
-  color: #12534e;
-  padding: 10px 16px;
-  font-weight: 600;
-}
-#adjust label {
-  display: block;
-  margin: 0 16px 10px;
-}
-#adjust input,
-#adjust select {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  accent-color: #086760;
-}
-#adjust output {
-  float: right;
-  margin-left: 20px;
-}
-@media (max-width: 820px) {
-  #adjust {
-    position: static;
-    box-shadow: none;
-    margin: 12px 0;
-    max-height: none;
-  }
-  #adjust summary {
-    padding: 12px;
-  }
-  #adjust input,
-  #adjust select {
-    min-height: 36px;
-    font-size: 16px;
-  }
-  #adjust label:has([data-key="gutter"]) {
-    display: none;
-  }
-}
 
 .example {
   scroll-margin-top: 84px;
@@ -702,30 +628,10 @@ nav input[type="search"] {
   padding: 6px 12px;
   border-radius: 6px;
 }
-.static-result {
-  background: white;
-  border: 1px solid var(--rule);
-  border-top: 0;
-  border-radius: 0 0 9px 9px;
-}
-.static-result summary {
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--teal);
-  padding: 10px 18px;
-}
-.static-result img,
 .render img {
   display: block;
   width: 100%;
   height: auto;
-}
-.static-result picture {
-  display: block;
-  padding: 0 20px 20px;
-}
-.example:has(.static-result) .listing {
-  border-radius: 9px 9px 0 0;
 }
 .editing-example > :not(.playground) {
   display: none;
@@ -748,8 +654,13 @@ nav input[type="search"] {
   padding: 8px 14px;
   flex-wrap: wrap;
 }
+/* Keep the output row at button height when Stop is hidden. */
+.playground .report [role="status"],
 .playground button {
-  padding: 4px 5px;
+  padding-block: 4px;
+}
+.playground button {
+  padding-inline: 5px;
   color: var(--teal);
   font-weight: 550;
   font-size: 13px;

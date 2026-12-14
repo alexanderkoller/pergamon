@@ -4,7 +4,6 @@ import { groups, encode, generate } from './controls.js'
 const $ = (selector) => document.querySelector(selector)
 const make = (tag, text = '') => Object.assign(document.createElement(tag), { textContent: text })
 const schema = await fetch('schema.json').then((r) => r.json())
-const assets = schema.dev ? '../../' : '../'
 const pkg = schema.dev ? '/lib.typ' : '@preview/pergamon:' + schema.version
 const compiler = new Compiler(new URL('../packages/', location.href))
 const family = $('#family'),
@@ -16,13 +15,6 @@ let controls,
   id = 0,
   bib = ''
 const edition = $('#edition')
-edition.add(new Option(schema.dev ? 'Development' : 'v' + schema.version, ''))
-edition.add(
-  new Option(
-    schema.dev ? 'Release' : 'Development',
-    assets + (schema.dev ? 'builder/' : 'dev/builder/'),
-  ),
-)
 edition.onchange = () => {
   if (edition.value) location.href = edition.value + location.hash
 }
@@ -220,7 +212,7 @@ function update(delay = 0) {
       .compile('/web/builder/preview.typ', {
         '/web/builder/my-style.typ': generate(family.value, controls, changes, '/lib.typ', !!bib),
         '/web/builder/custom.bib': bib,
-      })
+      }, status)
       .then((data) => {
         if (!data.cancelled && revision === id) showPreview({ ...data, id: revision })
       })

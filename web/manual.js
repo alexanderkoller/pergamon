@@ -153,6 +153,32 @@ for (const code of main.querySelectorAll("pre > code")) {
   pre.replaceWith(frame);
   frame.append(bar, pre);
 }
+const archiveReader = new URL("runtime/gzip.js", document.currentScript.src);
+async function loadFigures() {
+  const slots = main.querySelectorAll("svg[data-illustration]");
+  if (!slots.length) return;
+  const { readJSON } = await import(archiveReader.href);
+  const { symbols, figures } = await readJSON("illustrations.json.gz");
+  if (figures.length !== slots.length) throw Error("Illustration count mismatch");
+
+  // Definitions must remain available when either responsive layout is hidden.
+  const shared = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  shared.setAttribute("aria-hidden", "true");
+  shared.style.cssText = "position:absolute;width:0;height:0";
+  shared.innerHTML = "<defs>" + symbols + "</defs>";
+  main.prepend(shared);
+  for (const slot of slots) slot.innerHTML = figures[slot.dataset.illustration];
+}
+loadFigures().catch((error) => {
+  console.error(error);
+  for (const slot of main.querySelectorAll("svg[data-illustration]")) {
+    const link = document.createElement("a");
+    link.href = "pergamon.pdf";
+    link.textContent = "Illustration unavailable. Open the PDF.";
+    slot.replaceWith(link);
+  }
+});
+
 for (const svg of main.querySelectorAll("figure svg")) {
   svg.setAttribute("role", "img");
   svg.setAttribute(
@@ -172,66 +198,19 @@ document.fonts.ready.then(() => {
   update();
 });
 
-// The CSS defines defaults for both screen sizes. Keep manual overrides
-// when resizing, and let untouched controls follow the media queries.
-const panel = document.createElement("details");
-panel.id = "adjust";
-panel.innerHTML = `
-  <summary>Reading settings</summary>
-  <label>Typeface
-    <select data-key="face">
-      <option value="Libertinus">Libertinus Serif</option>
-      <option value="system-ui">System sans</option>
-      <option>Georgia</option>
-    </select>
-  </label>
-  <label>Size <output></output>
-    <input data-key="size" type="range" min="15" max="24">
-  </label>
-  <label>Line height <output></output>
-    <input data-key="leading" type="range" min="1.25" max="1.85" step=".05">
-  </label>
-  <label>Max width <output></output>
-    <input data-key="measure" type="range" min="480" max="760" step="10">
-  </label>
-  <label>Sidebar gap <output></output>
-    <input data-key="gutter" type="range" min="30" max="240" step="2">
-  </label>
-  <label>Alignment
-    <select data-key="alignment"><option>left</option><option>justify</option></select>
-  </label>
-  <label>Paper
-    <select data-key="paper">
-      <option value="#fff">White</option>
-      <option value="#fffefa">Original warm white</option>
-      <option value="#fdfdfc">Neutral off-white</option>
-    </select>
-  </label>`;
-const drawer = matchMedia("(max-width:820px)");
-function placeSettings() {
-  panel.open = false;
-  if (drawer.matches) chapters.before(panel);
-  else document.body.append(panel);
-}
-function syncSettings() {
-  const style = getComputedStyle(document.body);
-  for (const control of panel.querySelectorAll("[data-key]")) {
-    const value = style.getPropertyValue("--" + control.dataset.key).trim();
-    control.value = value.replace(/px$/, "");
-    const output = control.parentElement.querySelector("output");
-    if (output) output.value = value;
+let examples;
+async function example(name) {
+  examples ??= fetch("examples.json").then((response) => {
+    if (!response.ok) throw Error("Could not load examples");
+    return response.json();
+  });
+  try {
+    return (await examples)[name];
+  } catch (error) {
+    examples = null;
+    throw error;
   }
 }
-panel.oninput = ({ target }) => {
-  const key = target.dataset.key;
-  const unit = ["size", "measure", "gutter"].includes(key) ? "px" : "";
-  document.body.style.setProperty("--" + key, target.value + unit);
-  syncSettings();
-};
-placeSettings();
-syncSettings();
-drawer.addEventListener("change", placeSettings);
-matchMedia("(max-width:600px)").addEventListener("change", syncSettings);
 
 // Load the editor and compiler only on explicit request.
 const runtimeURL = new URL("runtime/editor.js", document.currentScript.src);
@@ -247,9 +226,7 @@ for (const box of main.querySelectorAll("[data-example]")) {
     try {
       const [editor, spec] = await Promise.all([
         import(runtimeURL.href),
-        fetch("examples/" + box.dataset.example + ".json").then((r) =>
-          r.json(),
-        ),
+        example(box.dataset.example),
       ]);
       await editor.openExample(box, spec);
     } catch (error) {

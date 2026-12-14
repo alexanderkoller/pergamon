@@ -8,7 +8,7 @@ Pergamon can be configured to use different styles for typesetting
 references and citations; unlike it, these styles are all defined through
 Typst code, rather than CSL. 
 
-Pergamon is documented in the [user guide](docs/pergamon-0.8.0.pdf).
+Read the [online user guide](https://alexanderkoller.github.io/pergamon/0.8.0/).
 See a somewhat complex example: [Typst](example.typ), [PDF](example.pdf).
 
 Pergamon has a number of advantages over the builtin Typst bibliographies:
@@ -69,4 +69,4 @@ here's [the PDF it generates](example.pdf).
 
 ## Documentation
 
-Please see the [Pergamon guide](docs/pergamon-0.8.0.pdf) for more details.
+The [online guide](https://alexanderkoller.github.io/pergamon/0.8.0/) includes interactive examples and an API reference.

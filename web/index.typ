@@ -1,24 +1,11 @@
 #let release = read("release.txt").trim()
-#let development = sys.inputs.at("edition", default: "dev") == "dev"
-#let assets = if development { "../" } else { "" }
-#let edition = if development { "Development" } else { "v" + release }
+#let current = sys.inputs.at("edition")
+#let development = current == "dev"
+#let assets = sys.inputs.at("assets")
+#let edition = if development { "Development" } else { "v" + current }
 #set document(title: "Pergamon · " + edition + " · Bibliography management for Typst")
-#show v: none
-#show h: none
-#show align: it => it.body
-#show place: none
 #let el = html.elem
 #let pkg = toml("../typst.toml").package
-#if not development {
-  assert.eq(pkg.version, release, message: "Release tag and package version disagree")
-}
-#show link: it => {
-  let prefix = pkg.repository + "/blob/"
-  if not development and type(it.dest) == str and it.dest.starts-with(prefix + "main/") {
-    link(it.dest.replace(prefix + "main/", prefix + release + "/"), it.body)
-  } else { it }
-}
-#el("link", attrs: (rel: "icon", href: assets + "library.svg"))
 #el("link", attrs: (
   rel: "preload",
   href: assets + "fonts/LibertinusSerif-Regular.otf",
@@ -35,11 +22,10 @@
     #el("details", attrs: (class: "version"))[
       #el("summary", attrs: (aria-label: "Documentation version: " + edition))[#edition]
       #el("section", attrs: (aria-label: "Documentation versions"))[
-        #for (name, path, selected) in (
-          ("Release " + release, "index.html", not development),
-          ("Development", "dev/index.html", development),
-        ) {
-          el("a", attrs: (href: assets + path, aria-current: if selected { "page" } else { "false" }), name)
+        #for version in sys.inputs.at("versions").split(",") {
+          let path = if version == release { "index.html" } else { version + "/index.html" }
+          let name = if version == "dev" { "Development" } else { "Release " + version }
+          el("a", attrs: (href: assets + path, aria-current: if version == current { "page" } else { "false" }), name)
         }
       ]
     ]
@@ -56,13 +42,13 @@
   ]
   #el("main")[
     #el("div", attrs: (id: "top"))[
-      #el("small")[#if development { [Unreleased development manual] } else { [Typst package manual · v#release] }]
+      #el("small")[#if development { [Unreleased development manual] } else { [Typst package manual · v#current] }]
       #el("h1")[Pergamon]
       #el("p")[BibLaTeX-inspired bibliography management for Typst]
       #el("a", attrs: (href: "#try-first"))[Try a live example ↓]
       #el("a", attrs: (href: "#print-bibliography"))[Explore the API →]
     ]
-    #include "../pergamon.typ"
+    #el("div", attrs: (id: "manual-content"))
   ]
   #el("aside", attrs: (aria-label: "In this chapter"))
 ]

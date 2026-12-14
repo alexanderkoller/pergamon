@@ -1,3 +1,4 @@
+import { readJSON } from '../runtime/gzip.js'
 import { basicSetup } from 'codemirror'
 import { EditorState, StateField, Text } from '@codemirror/state'
 import { Decoration, EditorView, keymap } from '@codemirror/view'
@@ -96,10 +97,6 @@ export async function openExample(box, spec) {
   document.body.append(dialog)
   box.classList.add('editing-example')
   box.append(host)
-  const backup = new Image()
-  backup.src = 'examples/' + name + (innerWidth <= 600 ? '-narrow' : '') + '.svg'
-  backup.alt = 'Original output'
-  find('.render').append(backup)
   const tabs = [...host.querySelectorAll('[data-tab]')]
   function updateTabs() {
     for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.tab === active))
@@ -141,7 +138,7 @@ export async function openExample(box, spec) {
   function fail(message) {
     alert.hidden = false
     alert.textContent = message
-    status.textContent = 'Previous output'
+    status.textContent = host.dataset.render ? 'Previous output' : 'No output yet'
     action('stop').hidden = true
   }
   function schedule(delay = 0) {
@@ -161,7 +158,7 @@ export async function openExample(box, spec) {
           'pt, height: auto, margin: 4pt)\n#set text(size: 12pt)\n#include "main.typ"',
         '/main.typ': source,
         '/bibliography.bib': state.bib,
-      })
+      }, status)
       if (closed || job !== revision || result.cancelled) return
       if (result.error) {
         const d = result.diagnostics?.find((d) => d.severity === 'error') || result.diagnostics?.[0]
@@ -225,12 +222,12 @@ export async function openExample(box, spec) {
           if (!response.ok) throw Error(path)
           return response
         }
-        const sources = await (await get('packages/sources.json')).json()
+        const { files: sources } = await readJSON('packages/sources.json.gz')
         for (const [path, source] of Object.entries(sources)) {
           if (!/^\/(lib\.typ$|src\/|packages\/)/.test(path)) continue
           files[path.slice(1)] =
             source === null
-              ? new Uint8Array(await (await get('packages/citegeist.wasm')).arrayBuffer())
+              ? new Uint8Array(await (await get(new URL('.' + path, import.meta.url))).arrayBuffer())
               : strToU8(source)
         }
         files['LICENSES.txt'] = strToU8(await (await get('builder/licenses.txt')).text())

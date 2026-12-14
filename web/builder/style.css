@@ -32,7 +32,6 @@ header {
   border-bottom: 1px solid var(--rule);
 }
 header .wrap,
-.brand,
 .top,
 .actions,
 nav,
@@ -339,10 +338,6 @@ footer {
   }
   .brand {
     font-size: 25px;
-    gap: 6px;
-  }
-  .brand img {
-    width: 38px;
   }
   .layout {
     display: flex;

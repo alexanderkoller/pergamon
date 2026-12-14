@@ -18,7 +18,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          fetch-depth: 0 # Include the published release tag.
       - uses: typst-community/setup-typst@v5
         with:
           typst-version: '0.15.0'
@@ -48,7 +47,7 @@ jobs:
           python-version: '3.12'
       - name: Install website dependencies
         run: npm ci --omit=dev --prefix web
-      - name: Build manuals, live examples and style builders
+      - name: Assemble released manuals and build development documentation
         env:
           TYPST_PACKAGE_PATH: ${{ runner.temp }}/packages
         run: ./web/build.sh

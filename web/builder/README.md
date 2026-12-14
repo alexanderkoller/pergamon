@@ -13,10 +13,10 @@ Opening the page directly from disk will prevent the worker from loading.
 
 ## How the editions work
 
-The manual and builder use the same release tag and development tree.
+The manual and builder use the same release snapshots and development tree.
 Each edition gets its own Tidy schema, source bundle, plugin and licenses.
 The compiler, renderer, fonts and UI are shared. The release download imports
-the version from the tagged typst.toml on Typst Universe. The development
+the version recorded in the release schema on Typst Universe. The development
 download imports /lib.typ from the checkout. The worker mounts the corresponding
 sources at /lib.typ and resolves dependencies from the static bundle.
 

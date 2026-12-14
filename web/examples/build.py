@@ -1,6 +1,7 @@
 """Compile the exact listings marked by manual.example for one edition."""
 from html.parser import HTMLParser
 from pathlib import Path
+import gzip
 import json
 import re
 import subprocess
@@ -12,8 +13,6 @@ from textwrap import indent, dedent
 root, output = (Path(arg).resolve() for arg in sys.argv[1:])
 version = tomllib.loads((root / "typst.toml").read_text())["package"]["version"]
 package = "lib.typ" if output.name == "dev" else "@preview/pergamon:" + version
-out = output / "examples"
-out.mkdir(exist_ok=True)
 bib = (root / "bibs/bibliography.bib").read_text()
 bender = next(
     entry.strip()
@@ -143,8 +142,38 @@ class Listings(HTMLParser):
             )
 
 
+# Typst gives each glyph a stable ID. Only extract complete glyph symbols,
+# leaving other definitions, links and layout markup untouched.
+glyph = re.compile(r'<symbol id="(g[0-9A-F]+)"[^>]*>.*?</symbol>', re.DOTALL)
+
+
+def extract_figures(html):
+    symbols = {}
+    figures = []
+
+    def collect(match):
+        if symbols.setdefault(match[1], match[0]) != match[0]:
+            raise ValueError(f"Conflicting glyph {match[1]}")
+        return ""
+
+    def placeholder(match):
+        # Preserve the viewBox, dimensions and style to reserve the exact space.
+        figures.append(glyph.sub(collect, match[2]))
+        return f'{match[1]} data-illustration="{len(figures) - 1}"></svg>'
+
+    html = re.sub(r"(<svg\b[^>]*)>(.*?)</svg>", placeholder, html, flags=re.DOTALL)
+    data = json.dumps(dict(symbols="".join(symbols.values()), figures=figures))
+    (output / "illustrations.json.gz").write_bytes(gzip.compress(data.encode(), mtime=0))
+    return html
+
+
+index = output / "manual.html"
+html = index.read_text()
+if "<body>" not in html or "</body>" not in html:
+    raise ValueError("Missing manual body")
+html = html.split("<body>", 1)[1].split("</body>", 1)[0]
 parser = Listings()
-parser.feed((output / "index.html").read_text())
+parser.feed(html)
 assert parser.examples, "No runnable examples found"
 with tempfile.TemporaryDirectory(dir=root) as folder:
     tmp = Path(folder)
@@ -154,7 +183,7 @@ with tempfile.TemporaryDirectory(dir=root) as folder:
         # Use the same tagged library as the browser, even before publication.
         source = source.replace(f'#import "{package}"', '#import "/lib.typ"')
         (tmp / "main.typ").write_text(source)
-        for width, suffix in [(440, ""), (240, "-narrow")]:
+        for width in (440, 240):
             page = f"#set page(width: {width}pt, height: auto, margin: 4pt)\n#set text(size: 12pt)\n"
             (tmp / "render.typ").write_text(page + '#include "main.typ"')
             result = subprocess.run(
@@ -164,12 +193,20 @@ with tempfile.TemporaryDirectory(dir=root) as folder:
                     "--root",
                     root,
                     tmp / "render.typ",
-                    out / f"{name}{suffix}.svg",
+                    "--format",
+                    "svg",
+                    "-",
                 ],
-                capture_output=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
                 text=True,
             )
             if result.returncode:
                 raise SystemExit(f"{package} / {name}\n{result.stderr}")
-        (out / f"{name}.json").write_text(json.dumps(spec, ensure_ascii=False))
+(output / "examples.json").write_text(
+    json.dumps(parser.examples, ensure_ascii=False, indent=2) + "\n"
+)
+# Encode trailing blanks without changing code samples when Git strips spaces.
+html = re.sub(r" +(?=\n)", lambda m: "&#32;" * len(m[0]), html)
+index.write_text(extract_figures(html) + "\n")
 print(f"{package}: compiled {len(parser.examples)} live examples at two widths")

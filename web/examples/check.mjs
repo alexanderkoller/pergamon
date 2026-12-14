@@ -26,11 +26,14 @@ try {
       if (m.type() === 'error') console.log(m.text().slice(0, 200))
     })
     await page.goto(base + path)
-    await page.click('#try-form .static-result summary')
-    await page.waitForFunction(
-      () => document.querySelector('#try-form .static-result img').naturalWidth > 0,
-    )
-    await page.click('#try-form .static-result summary')
+    assert.equal(await page.getByText('Show output', { exact: true }).count(), 0)
+    assert(!requests.some(r => r.endsWith('/examples.json')))
+    await page.waitForSelector('figure svg use', { state: 'attached' })
+    assert.equal(requests.filter(r => r.endsWith('/illustrations.json.gz')).length, 1)
+    assert(!requests.some(r => r.endsWith('/sources.json.gz')))
+    const symbols = await page.locator('symbol[id]').evaluateAll(nodes => nodes.map(n => n.id))
+    assert(symbols.length > 0)
+    assert.equal(new Set(symbols).size, symbols.length)
     assert.equal(await page.locator('a[href^="builder/"]').count(), 0)
 
     const names = await page
@@ -61,9 +64,43 @@ try {
       const after = await box.evaluate(el => el.getBoundingClientRect().top)
       assert(Math.abs(after - before) < 2, name + ' moved from ' + before + ' to ' + after)
     }
-    await openInPlace('first')
+    // Hold the first response so even a fast local build exercises startup.
+    let resume
+    const gate = new Promise(resolve => { resume = resolve })
+    await page.context().route('**/typst_ts_web_compiler_bg.wasm', async route => {
+      await gate
+      await route.continue()
+    })
+    const opening = openInPlace('first')
+    try {
+      await page.waitForSelector('.report progress')
+      assert(await page.isEditable('.cm-content'))
+    } finally {
+      resume()
+    }
+    await opening
+    assert.equal(await page.locator('.report progress').count(), 0)
+    assert(requests.some(r => r.endsWith('/sources.json.gz')))
+    async function outputOffsets() {
+      return page.locator('.playground .output').evaluate(output =>
+        ['.report b', '.render img'].map(selector =>
+          output.querySelector(selector).getBoundingClientRect().top - output.getBoundingClientRect().top,
+        ),
+      )
+    }
+    const offsets = await outputOffsets()
+    const render = await page.getAttribute('.playground', 'data-render')
+    await page.locator('.cm-content').focus()
+    await page.keyboard.press('End')
+    await page.keyboard.press('Space')
+    assert(await page.isVisible('[data-action=stop]'))
+    assert.deepEqual(await outputOffsets(), offsets)
+    await wait(render)
+    assert.deepEqual(await outputOffsets(), offsets)
     await openInPlace('author')
     await page.click('[data-action=done]')
+    assert.equal(requests.filter(r => r.endsWith('/examples.json')).length, 1)
+    assert(!requests.some(r => r.endsWith('previews.json.gz')))
     for (const name of names) {
       assert.equal(await page.textContent('#try-' + name + ' .try'), 'Try it!')
       await page.click('#try-' + name + ' .try')

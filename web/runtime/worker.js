@@ -1,3 +1,4 @@
+import { readJSON } from './gzip.js'
 import initCompiler, { TypstCompilerBuilder } from './typst_ts_web_compiler.mjs'
 import initRenderer, { TypstRenderer, CreateSessionOptions } from './typst_ts_renderer.mjs'
 
@@ -7,25 +8,49 @@ async function read(path) {
   return new Uint8Array(await response.arrayBuffer())
 }
 
+// Keep WASM streaming compilation while counting decoded bytes.
+async function loadCompiler() {
+  const response = await fetch('./typst_ts_web_compiler_bg.wasm')
+  if (!response.ok) throw Error('Could not download Typst')
+  const total = COMPILER_BYTES
+  if (!total || !response.body) return initCompiler({ module_or_path: response })
+  let loaded = 0, last = -1
+  const stream = response.body.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      loaded += chunk.byteLength
+      const percent = Math.min(100, Math.floor(100 * loaded / total))
+      if (percent !== last) postMessage({ progress: percent })
+      last = percent
+      controller.enqueue(chunk)
+    },
+    flush() {
+      postMessage({ progress: null })
+    },
+  }))
+  return initCompiler({ module_or_path: new Response(stream, { headers: response.headers }) })
+}
+
 async function setup(directory) {
-  const [engine, graphics, files, plugin, ...fonts] = await Promise.all([
-    initCompiler({ module_or_path: './typst_ts_web_compiler_bg.wasm' }),
+  const [engine, graphics, { files }, ...fonts] = await Promise.all([
+    loadCompiler(),
     initRenderer({ module_or_path: './typst_ts_renderer_bg.wasm' }),
-    fetch(directory + 'sources.json').then((r) => r.json()),
-    read(directory + 'citegeist.wasm'),
+    readJSON(directory + 'sources.json.gz'),
     ...['Regular', 'Italic', 'Bold', 'BoldItalic'].map((weight) =>
       read('../fonts/LibertinusSerif-' + weight + '.otf'),
     ),
   ])
+  postMessage({ progress: null })
   const builder = new TypstCompilerBuilder()
   builder.set_dummy_access_model()
   for (const font of fonts) await builder.add_raw_font(font)
   const compiler = await builder.build()
   for (const [path, content] of Object.entries(files)) {
-    if (content === null) compiler.map_shadow(path, plugin)
+    if (content === null) compiler.map_shadow(path, await read('.' + path))
     else compiler.add_source(path, content)
   }
-  return { compiler, renderer: new TypstRenderer(), engine, graphics }
+  const renderer = new TypstRenderer()
+  postMessage({ ready: true })
+  return { compiler, renderer, engine, graphics }
 }
 
 let ready

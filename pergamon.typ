@@ -122,7 +122,7 @@ see also #link("https://github.com/alexanderkoller/pergamon/blob/main/example.pd
 ]"
 #let example-raw = "#import \"" + example-import + "\": *\n\n#add-bib-resource(read(\"bibliography.bib\"))\n\n" + example-body
 
-#manual.example(zebraw, "first", "document", output: false, raw(example-raw, lang: "typ", block: true))
+#manual.example(zebraw, "first", "document", raw(example-raw, lang: "typ", block: true))
 
 
 
@@ -716,7 +716,7 @@ highlight my name in a reference, I could use the following call:
 )
 ```
 
-#manual.example(zebraw, "author", "reference", output: false, example-author)
+#manual.example(zebraw, "author", "reference", example-author)
 
 #figure(
   manual.preview[
@@ -930,7 +930,7 @@ entry, including its label. The function receives the rendered content
 and the reference dictionary. For example, to mark papers whose
 `keywords` contain “highlight”:
 
-#manual.example(zebraw, "highlight", "print", output: false, example-highlight)
+#manual.example(zebraw, "highlight", "print", example-highlight)
 ]
 
 This will place a marker before each reference with the "highlight" keyword, and will leave
