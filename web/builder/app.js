@@ -1,3 +1,4 @@
+import { Compiler } from '../runtime/client.js'
 import { groups, encode, generate } from './controls.js'
 
 const $ = (selector) => document.querySelector(selector)
@@ -5,7 +6,7 @@ const make = (tag, text = '') => Object.assign(document.createElement(tag), { te
 const schema = await fetch('schema.json').then((r) => r.json())
 const assets = schema.dev ? '../../' : '../'
 const pkg = schema.dev ? '/lib.typ' : '@preview/pergamon:' + schema.version
-const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
+const compiler = new Compiler(new URL('../packages/', location.href))
 const family = $('#family'),
   status = $('output'),
   preview = $('#preview')
@@ -215,12 +216,14 @@ function update(delay = 0) {
   clearTimeout(timer)
   timer = setTimeout(() => {
     // The virtual file system mounts this exact edition at /lib.typ.
-    worker.postMessage({
-      id: revision,
-      source: generate(family.value, controls, changes, '/lib.typ', !!bib),
-      bib,
-      directory: new URL('.', location.href).href,
-    })
+    compiler
+      .compile('/web/builder/preview.typ', {
+        '/web/builder/my-style.typ': generate(family.value, controls, changes, '/lib.typ', !!bib),
+        '/web/builder/custom.bib': bib,
+      })
+      .then((data) => {
+        if (!data.cancelled && revision === id) showPreview({ ...data, id: revision })
+      })
   }, delay)
 }
 
@@ -230,8 +233,7 @@ function fail(message) {
   $('#error').hidden = false
   $('#error').textContent = message
 }
-worker.onerror = (event) => fail(event.message)
-worker.onmessage = async ({ data }) => {
+async function showPreview(data) {
   if (data.id !== id) return
   if (data.error)
     return fail((bib ? 'Check your BibTeX or switch to the sample. ' : '') + data.error.slice(0, 320))

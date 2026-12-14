@@ -101,6 +101,7 @@ chapters.onclick = (e) => {
   }
 };
 document.onkeydown = (e) => {
+  if (e.target.closest(".playground")) return;
   if ((e.ctrlKey || e.metaKey) && e.key === "k") {
     e.preventDefault();
     toggleMenu(true);
@@ -231,3 +232,31 @@ placeSettings();
 syncSettings();
 drawer.addEventListener("change", placeSettings);
 matchMedia("(max-width:600px)").addEventListener("change", syncSettings);
+
+// Load the editor and compiler only on explicit request.
+const runtimeURL = new URL("runtime/editor.js", document.currentScript.src);
+for (const box of main.querySelectorAll("[data-example]")) {
+  const bar = box.querySelector(".listing > div");
+  const button = document.createElement("button");
+  button.className = "try";
+  button.textContent = "Try it!";
+  bar.append(button);
+  button.onclick = async () => {
+    button.disabled = true;
+    button.textContent = "Opening…";
+    try {
+      const [editor, spec] = await Promise.all([
+        import(runtimeURL.href),
+        fetch("examples/" + box.dataset.example + ".json").then((r) =>
+          r.json(),
+        ),
+      ]);
+      await editor.openExample(box, spec);
+    } catch (error) {
+      console.error(error);
+      button.textContent = "Retry editor";
+    } finally {
+      button.disabled = false;
+    }
+  };
+}

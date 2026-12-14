@@ -1,7 +1,7 @@
 # Style builder
 
 From the repository root, install the browser dependencies with
-`npm ci --prefix web/builder` and run `./web/build.sh`. The manual build
+`npm ci --prefix web` and run `./web/build.sh`. The manual build
 populates the Typst package cache before the builder runs. Use Python 3.11+
 and the same Typst and Citegeist setup as the manual.
 

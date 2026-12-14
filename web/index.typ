@@ -18,6 +18,7 @@
     link(it.dest.replace(prefix + "main/", prefix + release + "/"), it.body)
   } else { it }
 }
+#el("link", attrs: (rel: "icon", href: assets + "library.svg"))
 #el("link", attrs: (rel: "stylesheet", href: assets + "manual.css"))
 #el("script", attrs: (src: assets + "manual.js", defer: ""))
 #el("header")[
@@ -36,7 +37,6 @@
       ]
     ]
     #el("a", attrs: (href: "#introduction"))[Guide]
-    #el("a", attrs: (href: "builder/"))[Style builder]
     #el("a", attrs: (href: "#detailed-documentation"))[API reference]
     #el("a", attrs: (href: "pergamon.pdf"))[PDF ↗]
     #el("a", attrs: (href: pkg.repository))[GitHub ↗]
@@ -52,7 +52,7 @@
       #el("small")[#if development { [Unreleased development manual] } else { [Typst package manual · v#release] }]
       #el("h1")[Pergamon]
       #el("p")[BibLaTeX-inspired bibliography management for Typst]
-      #el("a", attrs: (href: "#example"))[First example ↓]
+      #el("a", attrs: (href: "#try-first"))[Try a live example ↓]
       #el("a", attrs: (href: "#print-bibliography"))[Explore the API →]
     ]
     #include "../pergamon.typ"

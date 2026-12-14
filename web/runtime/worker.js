@@ -29,15 +29,17 @@ async function setup(directory) {
 }
 
 let ready
-onmessage = async ({ data: { id, source, bib, directory } }) => {
+onmessage = async ({ data: { id, entry, files, directory } }) => {
   try {
     ready ??= setup(directory)
     const { compiler, renderer, engine, graphics } = await ready
     const start = performance.now()
-    compiler.add_source('/web/builder/custom.bib', bib)
-    compiler.add_source('/web/builder/my-style.typ', source)
-    const { result, diagnostics } = compiler.compile('/web/builder/preview.typ', null, 'vector', 1)
-    if (!result) throw Error(JSON.stringify(diagnostics))
+    for (const [path, content] of Object.entries(files)) compiler.add_source(path, content)
+    const { result, diagnostics } = compiler.compile(entry, null, 'vector', 3)
+    if (!result) {
+      postMessage({ id, error: diagnostics?.[0]?.message || 'Compilation failed', diagnostics })
+      return
+    }
     const options = new CreateSessionOptions()
     options.format = 'vector'
     options.artifact_content = result
@@ -52,6 +54,6 @@ onmessage = async ({ data: { id, source, bib, directory } }) => {
       session.free()
     }
   } catch (error) {
-    postMessage({ id, error: String(error) })
+    postMessage({ id, error: String(error), fatal: true })
   }
 }

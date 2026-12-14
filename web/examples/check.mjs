@@ -1,0 +1,156 @@
+import { chromium } from 'playwright-core'
+import { readFileSync } from 'node:fs'
+import { unzipSync, strFromU8 } from 'fflate'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
+mkdirSync('dist', { recursive: true })
+
+const base = process.env.BUILDER_URL || 'http://127.0.0.1:8794/'
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  for (const path of ['dev/', '']) {
+    const page = await browser.newPage({ viewport: { width: 1370, height: 950 } })
+    page.setDefaultTimeout(5000)
+    const errors = [],
+      requests = []
+    page.on('pageerror', (e) => {
+      console.error(e.message)
+      errors.push(e.message)
+    })
+    page.on('request', (req) => requests.push(req.url()))
+    page.on('response', (r) => {
+      if (r.status() >= 400) console.log(r.status(), r.url())
+    })
+    page.on('console', (m) => {
+      if (m.type() === 'error') console.log(m.text().slice(0, 200))
+    })
+    await page.goto(base + path)
+    await page.click('#try-form .static-result summary')
+    await page.waitForFunction(
+      () => document.querySelector('#try-form .static-result img').naturalWidth > 0,
+    )
+    await page.click('#try-form .static-result summary')
+    assert.equal(await page.locator('a[href^="builder/"]').count(), 0)
+
+    const names = await page
+      .locator('[data-example]')
+      .evaluateAll((els) => els.map((el) => el.dataset.example))
+    assert(names.length >= 16)
+    assert(!requests.some((r) => r.endsWith('.wasm') || r.endsWith('editor.js')))
+    const wait = async (last = null) => {
+      await page.waitForFunction((old) => {
+        const host = document.querySelector('.playground')
+        return (
+          host &&
+          ((host.dataset.render && host.dataset.render !== old) ||
+            !host.querySelector('[role=alert]').hidden)
+        )
+      }, last)
+      const error = await page.locator('.playground [role=alert]').textContent()
+      if (await page.isVisible('.playground [role=alert]')) throw Error(error)
+    }
+    async function openInPlace(name) {
+      const box = page.locator('#try-' + name)
+      const before = await box.evaluate(el => {
+        window.scrollBy(0, el.getBoundingClientRect().top - innerHeight * 0.55)
+        return el.getBoundingClientRect().top
+      })
+      await box.locator('.try').click()
+      await wait()
+      const after = await box.evaluate(el => el.getBoundingClientRect().top)
+      assert(Math.abs(after - before) < 2, name + ' moved from ' + before + ' to ' + after)
+    }
+    await openInPlace('first')
+    await openInPlace('author')
+    await page.click('[data-action=done]')
+    for (const name of names) {
+      assert.equal(await page.textContent('#try-' + name + ' .try'), 'Try it!')
+      await page.click('#try-' + name + ' .try')
+      await page.waitForSelector('.cm-content')
+      assert.deepEqual(await page.locator('.tabs button').allTextContents(), [
+        'main.typ',
+        'bibliography.bib',
+      ])
+      assert.equal(await page.getAttribute('[data-tab=main]', 'aria-pressed'), 'true')
+      assert.match(await page.textContent('.cm-content'), /#import /)
+      assert((await page.locator('.example-line').count()) > 0, name)
+      try {
+        await wait()
+      } catch (e) {
+        console.error(name, e.message)
+        errors.push(name)
+      }
+      if (name === 'first' || name === 'author')
+        await page.screenshot({ path: 'dist/' + (path ? 'dev' : 'release') + '-' + name + '.png' })
+      await page.click('[data-action=done]')
+    }
+    console.log(path || 'release', names.length, 'examples, failed:', errors)
+    assert.deepEqual(errors, [])
+    assert.equal(requests.filter((r) => r.endsWith('typst_ts_web_compiler_bg.wasm')).length, 1)
+    await page.click('#try-author .try')
+    await wait()
+    async function replace(text) {
+      await page.locator('.cm-content').focus()
+      await page.keyboard.press('ControlOrMeta+a')
+      await page.keyboard.insertText(text)
+    }
+    const source = await page.locator('.cm-line').allTextContents()
+    assert.match((await page.locator('.example-line').allTextContents()).join(' '), /Koller/)
+    await page.locator('.cm-content').focus()
+    await page.keyboard.press('Control+Home')
+    await page.keyboard.insertText('// before the example\n')
+    assert.match((await page.locator('.example-line').allTextContents()).join(' '), /Koller/)
+    assert.doesNotMatch(
+      (await page.locator('.example-line').allTextContents()).join(' '),
+      /before the example/,
+    )
+    await replace('#unknown()')
+    await page.waitForSelector('.playground [role=alert]')
+    assert.match(await page.textContent('.playground [role=alert]'), /main.typ · line 1.*unknown/)
+    assert(await page.isVisible('.render img'))
+    await replace(source.join('\n').replace('format-reference(', 'format-reference(print-doi: true, '))
+    await page.waitForSelector('.playground [role=alert]', { state: 'hidden' })
+    await page.waitForFunction(() => document.querySelector('.playground').dataset.render > 1)
+    await page.click('[data-tab=main]')
+    assert.match(await page.textContent('.cm-content'), /print-doi/)
+    await page.click('[data-tab=bib]')
+    const last = await page.getAttribute('.playground', 'data-render')
+    await replace('@book{xy, title={Edited book}, author={Jane Smith}, year={2026}}')
+    await wait(last)
+    const download = page.waitForEvent('download')
+    await page.click('[data-action=download]')
+    const archive = await (await download).path()
+    const zip = unzipSync(readFileSync(archive))
+    execFileSync('python3', [
+      '-c',
+      [
+        'import subprocess,sys,tempfile,zipfile',
+        'with tempfile.TemporaryDirectory() as work:',
+        '    zipfile.ZipFile(sys.argv[1]).extractall(work)',
+        '    subprocess.run(["typst","compile","main.typ"],cwd=work,check=True)',
+      ].join('\n'),
+      archive,
+    ])
+    assert.match(strFromU8(zip['main.typ']), /print-doi/)
+    assert.match(strFromU8(zip['bibliography.bib']), /Edited book/)
+    await page.click('[data-action=done]')
+    await page.click('#try-author .try')
+    await wait()
+    assert.match(await page.textContent('.cm-content'), /print-doi/)
+    await page.click('[data-tab=bib]')
+    assert.match(await page.textContent('.cm-content'), /Edited book/)
+    await page.click('[data-action=reset]')
+    await page.click('[data-action=expand]')
+    await page.waitForSelector('dialog[open] .cm-editor')
+    await page.screenshot({ path: 'dist/expanded.png' })
+    await page.click('[data-action=done]')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openInPlace('first')
+    await page.screenshot({ path: 'dist/mobile-example.png' })
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

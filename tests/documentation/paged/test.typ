@@ -12,4 +12,8 @@
     box(inset: 10pt, source)
   }
   assert.eq(measure(manual.listing(highlight, code)), measure(highlight(code, lang: false)))
+  assert.eq(
+    measure(manual.example(highlight, "first", "document", code)),
+    measure(highlight(code, lang: false)),
+  )
 }

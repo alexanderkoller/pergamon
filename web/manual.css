@@ -679,3 +679,206 @@ nav input[type="search"] {
     display: none;
   }
 }
+
+.example {
+  scroll-margin-top: 84px;
+  margin: 24px 0;
+}
+.example .listing {
+  margin: 0;
+}
+.example .listing > div {
+  gap: 14px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.example .listing button:first-of-type {
+  margin-left: auto;
+}
+.example .try {
+  background: var(--teal);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+}
+.static-result {
+  background: white;
+  border: 1px solid var(--rule);
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+}
+.static-result summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--teal);
+  padding: 10px 18px;
+}
+.static-result img,
+.render img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.static-result picture {
+  display: block;
+  padding: 0 20px 20px;
+}
+.example:has(.static-result) .listing {
+  border-radius: 9px 9px 0 0;
+}
+.editing-example > :not(.playground) {
+  display: none;
+}
+.playground {
+  overflow: hidden;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #a7c8bf;
+  box-shadow: 0 6px 22px #123f3e0a;
+  color: var(--ink);
+  font: 14px/1.5 system-ui;
+  text-align: left;
+  overflow-wrap: normal;
+}
+.playground :is(.tools, .tabs, .file-actions, .report) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  flex-wrap: wrap;
+}
+.playground button {
+  padding: 4px 5px;
+  color: var(--teal);
+  font-weight: 550;
+  font-size: 13px;
+}
+.playground button:hover {
+  text-decoration: underline;
+}
+.playground .tools {
+  background: #123f3e;
+  color: white;
+}
+.playground .tools button {
+  color: white;
+}
+.tools strong,
+.report b {
+  margin-right: auto;
+}
+.playground .tabs {
+  background: #f2f6f3;
+  padding-block: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.playground .tabs button {
+  padding: 10px 1px;
+  color: #516760;
+  border-bottom: 2px solid transparent;
+}
+.playground .tabs [aria-pressed="true"] {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.playground .file-actions {
+  justify-content: space-between;
+  border-top: 1px solid var(--rule);
+  background: #f8faf8;
+}
+.playground .report {
+  border-top: 1px solid var(--rule);
+  color: #516760;
+  font-size: 13px;
+}
+.playground .render {
+  padding: 6px 20px 20px;
+}
+.playground .cm-editor {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.playground .cm-scroller {
+  max-height: 42vh;
+  min-height: 96px;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.playground .cm-gutters {
+  background: #fafbf9;
+  border-color: var(--rule);
+}
+.playground .cm-content {
+  padding-block: 12px;
+}
+.playground .cm-focused {
+  outline: 1px solid var(--teal);
+  outline-offset: -1px;
+}
+.playground [role="alert"] {
+  background: #fff1e8;
+  color: #87391b;
+  white-space: pre-wrap;
+  padding: 10px 16px;
+  overflow-wrap: anywhere;
+}
+.example-dialog {
+  width: min(94vw, 1400px);
+  max-width: 96vw;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+}
+.example-dialog::backdrop {
+  background: #0d2528aa;
+}
+.example-dialog .tools {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+@media (min-width: 820px) {
+  .example-dialog .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 78vh;
+  }
+  .example-dialog .editing {
+    min-width: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    border-right: 1px solid var(--rule);
+  }
+  .example-dialog :is(.mount, .cm-editor, .cm-scroller) {
+    height: 100%;
+    max-height: none;
+  }
+  .example-dialog .output {
+    overflow: auto;
+  }
+}
+@media (max-width: 600px) {
+  .example .listing > div,
+  .playground .tools,
+  .playground .tabs {
+    gap: 7px;
+    padding-inline: 9px;
+  }
+  .example .try {
+    padding: 6px 8px;
+  }
+  .playground .render {
+    padding: 4px 10px 10px;
+  }
+}
+/* Avoid showing the same figure twice while the editable preview is open. */
+:is(#try-first, #try-author).editing-example + figure,
+#try-highlight.editing-example + p + figure {
+  display: none;
+}
+.playground .cm-line.example-line {
+  background: #e6f4ee;
+  box-shadow: inset 3px 0 var(--teal);
+}
+.playground .cm-line.example-line.cm-activeLine {
+  background: #d3ebe3;
+}

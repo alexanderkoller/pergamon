@@ -109,19 +109,20 @@ The following piece of code typesets a bibliography using #bibtypst.
 see also #link("https://github.com/alexanderkoller/pergamon/blob/main/example.pdf")[the generated PDF].)
 
 
+#import "lib.typ" as example-lib
+#let example-scope = dictionary(example-lib) + (
+  print-bibliography: print-bibliography.with(outlined: false),
+)
 #let example-import = if development { "lib.typ" } else { "@preview/pergamon:" + version }
-#let example-raw = "#import \"PACKAGE\": *
-
-#add-bib-resource(read(\"bibliography.bib\"))
-
-#refsection(style: numeric-style())[
+#let example-body = "#refsection(style: numeric-style())[
   ... some text here ...
   #cite(\"bender20:_climb_nlu\")
 
   #print-bibliography()
-]".replace("PACKAGE", example-import)
+]"
+#let example-raw = "#import \"" + example-import + "\": *\n\n#add-bib-resource(read(\"bibliography.bib\"))\n\n" + example-body
 
-#zebraw(lang: false, raw(example-raw, lang: "typ", block: true))
+#manual.example(zebraw, "first", "document", output: false, raw(example-raw, lang: "typ", block: true))
 
 
 
@@ -130,14 +131,7 @@ see also #link("https://github.com/alexanderkoller/pergamon/blob/main/example.pd
   manual.preview[
     #set align(left)
 
-    #refsection(style: numeric-style())[
-      ... some text here ... #cite("bender20:_climb_nlu")
-      #v(-1em)
-
-      #print-bibliography(
-       outlined: false
-      )
-    ]
+    #eval(example-body, mode: "markup", scope: example-scope)
   ],
   placement: top,
   caption: [Example bibliography typeset with #bibtypst (`numeric` style).]
@@ -209,7 +203,7 @@ bibliography (\[1\], \[2\], and so on).
 You can also put the two parts of the bundle together yourself. The
 following definition gives the same result as `numeric-style()`:
 
-#zebraw(lang: false,
+#manual.example(zebraw, "parts", "body",
 ```typ
 #let style = (
   citation-style: format-citation-numeric(),
@@ -239,6 +233,15 @@ These are explained in more detail in Section 2.1.1 of the #link("https://ctan.o
 Entry type aliases are resolved as in #biblatex (e.g. `software` to `misc`).
 
 
+#let example-reference = ```typ
+#print-bibliography(
+  format-reference: format-reference(
+    print-date-after-authors: true,
+    format-quotes: it => it
+  ),
+)
+```
+
 #figure(
   manual.preview[
     #set align(left)
@@ -246,13 +249,7 @@ Entry type aliases are resolved as in #biblatex (e.g. `software` to `misc`).
       ... some text here ... #cite("bender20:_climb_nlu")
       #v(-1em)
 
-      #print-bibliography(
-       format-reference: format-reference(
-          print-date-after-authors: true,
-          format-quotes: it => it
-       ),
-       outlined: false,
-      )
+      #eval(example-reference.text, mode: "markup", scope: example-scope)
     ]
   ],
   placement: top,
@@ -263,15 +260,7 @@ The builtin `format-reference` function can be customized by passing arguments t
 These arguments are explained in detail in @sec:package:builtin-reference. As one example,
 the following arguments will change the output of the example above to look like in @fig:modified-example-output:
 
-#zebraw(lang: false,
-```typ
-#print-bibliography(
-  format-reference: format-reference(
-    print-date-after-authors: true,
-    format-quotes: it => it
-  ),
-)
-```)
+#manual.example(zebraw, "reference", "numeric-print", example-reference)
 
 We passed `true` for the argument `print-date-after-authors`. This moved the year from the end of the
 reference to just after the authors and put it in brackets.
@@ -309,7 +298,7 @@ To change how a citation looks, pass the options listed in
 @sec:package:builtin-citation to the bundle’s `citation` argument.
 For example, this style prints “Bender and Koller `[2020]`” for a textual citation.
 
-#zebraw(lang: false,
+#manual.example(zebraw, "brackets", "style",
 ```typ
 #let style = authoryear-style(
   citation: (format-parens: nn(it => [[#it]])),
@@ -360,7 +349,7 @@ Each citation style offers you different _citation forms_ for presenting your ci
 These are documented in @fig:citation-forms. Citation forms are selected using
 the optional `form` argument to the `cite` function:
 
-#zebraw(lang: false,
+#manual.example(zebraw, "form", "citation",
 ```typ
 #cite("bender20:_climb_nlu", form: "t")
 ```
@@ -402,7 +391,7 @@ You can pass extra named arguments to the Pergamon citation commands
 citation formatter. For instance, the following citation will render as
 "(see Bender et al. 2020, p. 3)":
 
-#zebraw(lang: false,
+#manual.example(zebraw, "affixes", "citation",
 ```typ
 #cite("bender20:_climb_nlu", prefix: "see", suffix: "p. 3")
 ```
@@ -432,42 +421,7 @@ these formatting functions.
 
 
 
-#figure(
-  manual.preview[
-    #set align(left)
-    #refsection(style: authoryear-style())[
-      ... some text here ... #cite("bender20:_climb_nlu")
-      #v(-1em)
-
-      #print-bibliography(
-       format-reference: format-reference(
-          print-date-after-authors: true,
-          format-functions: (
-            "maybe-with-date": (reference, options) => {
-              name => {
-                periods(
-                  name,
-                  (dev.date-with-extradate)(reference, options)
-                )
-              }
-            },
-          )
-       ),
-       outlined: false,
-      )
-    ]
-  ],
-  placement: top,
-  caption: [Bibliography with modified format-functions.]
-) <fig:example-acl>
-
-
-An example is shown in @fig:example-acl; this reference style replicates that of the #link("https://www.aclweb.org/portal/acl")[ACL conferences],
-which typesets the year after the author, separated by periods. To achieve this format, you can override the formatting function `maybe-with-date`
-as shown below:
-
-#zebraw(lang: false,
-```typ
+#let example-acl = ```typ
 #let dev = pergamon-dev
 
 #print-bibliography(
@@ -482,7 +436,28 @@ as shown below:
     ),
   ),
 )
-```)
+```
+
+#figure(
+  manual.preview[
+    #set align(left)
+    #refsection(style: authoryear-style())[
+      ... some text here ... #cite("bender20:_climb_nlu")
+      #v(-1em)
+
+      #eval(example-acl.text, mode: "markup", scope: example-scope)
+    ]
+  ],
+  placement: top,
+  caption: [Bibliography with modified format-functions.]
+) <fig:example-acl>
+
+
+An example is shown in @fig:example-acl; this reference style replicates that of the #link("https://www.aclweb.org/portal/acl")[ACL conferences],
+which typesets the year after the author, separated by periods. To achieve this format, you can override the formatting function `maybe-with-date`
+as shown below:
+
+#manual.example(zebraw, "acl", "print", example-acl)
 
 This is actually one of the more complex formatting functions. Like all formatting functions, it takes the `reference` and the usual
 `options` as argument. However, most other formatting functions just return some Typst content. By contrast, the drivers for the
@@ -513,6 +488,19 @@ and #link("https://github.com/alexanderkoller/pergamon/blob/main/src/reference-s
 A _reference style_ is a function that takes a reference dictionary
 (@sec:reference) and returns the text of one bibliography entry. For
 example, `ref => ref.fields.title` prints only the title.
+
+#llm-content[
+#manual.example(zebraw, "titles", "body",
+```typ
+#let style = (
+  citation-style: format-citation-numeric(),
+  reference-style: ref => ref.fields.title,
+)
+#refsection(style: style)[
+  #print-bibliography(show-all: true)
+]
+```)
+]
 
 A _citation style_ is a dictionary of three functions. Consider how the
 _alphabetic_ style cites the paper by Bender and Koller in @fig:example-alphabetic.
@@ -617,7 +605,7 @@ customize the citations. For example, you can get the result in
 @fig:modified-example-output by setting both reference options on the
 bundle:
 
-#zebraw(lang: false,
+#manual.example(zebraw, "bundle", "body",
 ```typ
 #let style = numeric-style(
   reference: (
@@ -655,7 +643,7 @@ omit `style` to reuse the preceding bundle.
 You may use `print-bibliography` only inside a `refsection`. If your document has only a single
 refsection, you can configure it through a document show rule, like this:
 
-#zebraw(lang: false,
+#manual.example(zebraw, "section", "imports",
 ```typ
 #show: refsection.with(style: numeric-style())
 
@@ -666,13 +654,27 @@ refsection, you can configure it through a document show rule, like this:
 
 
 
+#llm-content[
+#manual.example(zebraw, "sections", "body",
+```typ
+#refsection(style: numeric-style())[
+  #cite("bender20:_climb_nlu")
+  #print-bibliography()
+]
+#refsection(style: authoryear-style())[
+  #cite("bender20:_climb_nlu")
+  #print-bibliography()
+]
+```)
+]
+
 == Styling the bibliography
 
 #llm-content[
 Each bibliography entry is a paragraph. Use `set par` to style these
 paragraphs and `spacing` to set the distance between entries. For example:
 
-#zebraw(lang: false,
+#manual.example(zebraw, "layout", "layout",
 ```typ
 #set par(hanging-indent: 1em)
 #print-bibliography(spacing: 0.5em)
@@ -698,8 +700,7 @@ of `format-reference`. The argument should be a dictionary that maps field names
 One use of this mechanism is to highlight specific authors in a reference. For instance, to
 highlight my name in a reference, I could use the following call:
 
-#zebraw(lang: false,
-```typ
+#let example-author = ```typ
 #format-reference(
   format-fields: (
     "author": (dffmt, value, reference, field, options, style) => {
@@ -713,7 +714,9 @@ highlight my name in a reference, I could use the following call:
     }
   )
 )
-```)
+```
+
+#manual.example(zebraw, "author", "reference", output: false, example-author)
 
 #figure(
   manual.preview[
@@ -725,21 +728,8 @@ highlight my name in a reference, I could use the following call:
       #v(-2em)
 
       #print-bibliography(
-      title: none,
-       format-reference: format-reference(
-          format-fields: (
-            // highlight my name in all references
-            "author": (dffmt, value, reference, field, options, style) => {
-              let formatted-names = value.map(d => {
-                let highlighted = (d.family == "Koller")
-                let name = format-name-formatstr(d, format: "{given} {family}")
-                if highlighted { strong(name) } else { name }
-              })
-
-              concatenate-names(formatted-names, maxnames: 999)
-            },
-          )
-       ),
+        title: none,
+        format-reference: eval(example-author.text.slice(1), scope: example-scope),
       )
     ]
   ],
@@ -754,7 +744,7 @@ Another effect that can be achieved by overriding field formatters is to change 
 presentation of the volume and number of the journal in which an article appears. Here's how
 the default presentation "VOL.NUM" can be replaced with "vol. VOL, no. NUM":
 
-#zebraw(lang: false,
+#manual.example(zebraw, "volume", "article",
 ```typ
 #format-reference(
   volume-number-separator: ", ",
@@ -797,6 +787,13 @@ To this end, you can pass a sorting string in the `sorting` argument of `print-b
 You can also reverse the order in which the references are displayed with the `reversed` parameter.
 See the documentation of this argument in @sec:package-doc for details.
 
+#llm-content[
+#manual.example(zebraw, "sort", "bibliography",
+```typ
+#print-bibliography(show-all: true, sorting: "nyt")
+```)
+]
+
 == Styling the citations
 <sec:styling-citations>
 
@@ -808,7 +805,7 @@ any other `link` element (referring e.g. to a website). #bibtypst therefore prov
  `if-citation` which will make this distinction for you. The following piece of code
 typesets all #bibtypst citations in blue:
 
-#zebraw(lang: false,
+#manual.example(zebraw, "color", "link",
 ```typ
   #show link: it => if-citation(it, value => {
     set text(fill: blue)
@@ -821,7 +818,7 @@ reference dictionary (see @sec:reference). You can use this information to style
 For instance, in order to typeset all citations to my own papers in green and all other
 citations in blue, I could write:
 
-#zebraw(lang: false,
+#manual.example(zebraw, "conditional", "links",
 ```typ
 #show link: it => if-citation(it, value => {
   if "Koller" in family-names(value.reference.parsed.author) {
@@ -840,7 +837,7 @@ It is sometimes convenient to display the entire bibliography, and not just thos
 references that were actually cited in the current refsection. You can instruct
 `print-bibliography` to do this using the `show-all` argument:
 
-#zebraw(lang: false,
+#manual.example(zebraw, "all", "bibliography",
 ```typ
 #print-bibliography(
   format-reference: format-reference(),
@@ -854,7 +851,7 @@ its argument and returns `true` if this reference should be included in the bibl
 and `false` otherwise. For instance, the following call shows all journal articles
 and nothing else:
 
-#zebraw(lang: false,
+#manual.example(zebraw, "filter", "bibliography",
 ```typ
 #print-bibliography(
   format-reference: format-reference(),
@@ -870,7 +867,7 @@ and nothing else:
 To cite a work by a fixed abbreviation in all three styles, give it a
 `shorthand` in your #bibtex file.
 
-#zebraw(lang: false,
+#manual.example(zebraw, "shorthand", "bib",
 ```bibtex
 @manual{cms, title={The Chicago Manual of Style},
   date={2003}, shorthand={CMS}}
@@ -898,7 +895,7 @@ To number several bibliographies consecutively in a CV, put the lists
 in the same refsection. Here `eval-mode: none` keeps titles from the
 #bibtex file as plain text.
 
-#zebraw(lang: false,
+#manual.example(zebraw, "continue", "collection",
 ```typ
 #let cv = numeric-style(reference: (eval-mode: none))
 #refsection(style: cv)[
@@ -917,14 +914,7 @@ at `[8]` regardless of the previous list, pass `resume-after: 7`.
 == Highlighting references
 <sec:highlighting>
 
-#llm-content[
-Pass `highlight` to `print-bibliography` to change the appearance of an
-entry, including its label. The function receives the rendered content
-and the reference dictionary. For example, to mark papers whose
-`keywords` contain “highlight”:
-
-#zebraw(lang: false,
-```typ
+#let example-highlight = ```typ
 #print-bibliography(
   highlight: (rendered, reference) => {
     if "highlight" in reference.fields.at("keywords", default: "") {
@@ -932,7 +922,15 @@ and the reference dictionary. For example, to mark papers whose
     } else { rendered }
   },
 )
-```)
+```
+
+#llm-content[
+Pass `highlight` to `print-bibliography` to change the appearance of an
+entry, including its label. The function receives the rendered content
+and the reference dictionary. For example, to mark papers whose
+`keywords` contain “highlight”:
+
+#manual.example(zebraw, "highlight", "print", output: false, example-highlight)
 ]
 
 This will place a marker before each reference with the "highlight" keyword, and will leave
@@ -947,15 +945,9 @@ all other references unchanged.
       ]
       #v(-2em)
 
-      #print-bibliography(
-       title: none,
-       highlight: (rendered, reference) => {
-         if "highlight" in reference.fields.at("keywords", default: "") {
-           [#text(size: 8pt)[#emoji.star.box] #rendered]
-         } else { rendered }
-       },
-      )
-
+      #eval(example-highlight.text, mode: "markup", scope: example-scope + (
+        print-bibliography: print-bibliography.with(title: none),
+      ))
     ]
   ],
   placement: top,
@@ -973,7 +965,19 @@ prints both dates together. It leaves all other dates to
 `default-format-date`. Pass the same function to the citation and
 reference styles to keep the two dates in agreement.
 
-#zebraw(lang: false,
+#let date-example-bib = ```bibtex
+@Misc{LynchTwinPeaks1990,
+  author       = {Lynch, David and Frost, Mark},
+  date         = {2018},
+  title        = {Twin Peaks},
+  howpublished = {DVD},
+  location     = {Warszawa},
+  organization = {Imperial CinePix},
+  origdate     = {1991},
+}
+```
+
+#manual.example(zebraw, "dates", "style", bib: date-example-bib.text,
 ```typ
 #let both(date, ref, field, options) = {
   let pub = default-format-date(date, ref, field, options)
@@ -993,19 +997,7 @@ With this style and the entry below, `#citet("LynchTwinPeaks1990")` gives “Lyn
 (1991/2018)”. The bibliography also shows “1991/2018”.
 
 
-#zebraw(lang: false,
-```bibtex
-@Misc{LynchTwinPeaks1990,
-  author       = {Lynch, David and Frost, Mark},
-  date         = {2018},
-  title        = {Twin Peaks},
-  howpublished = {DVD},
-  location     = {Warszawa},
-  organization = {Imperial CinePix},
-  origdate     = {1991},
-}
-```
-)
+#zebraw(lang: false, date-example-bib)
 
 
 

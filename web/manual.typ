@@ -60,3 +60,44 @@
   let style = if target() == "html" { web-style } else { base }
   tidy.show-module(doc, style: style, ..options)
 }
+
+/// Mark a manual listing as runnable. The PDF keeps the normal highlighter.
+/// The web build assembles and compiles the document for each context.
+/// -> content
+#let example(
+  /// Paged listing renderer.
+  highlighter,
+  /// Stable example identifier.
+  id,
+  /// Document context for the editable fragment.
+  kind,
+  /// Raw Typst or BibTeX listing.
+  source,
+  /// Optional BibTeX string used instead of the context's sample data.
+  bib: none,
+  /// Whether to include a separate static output disclosure.
+  output: true,
+) = context {
+  if target() == "html" {
+    let attrs = (
+      class: "example",
+      id: "try-" + id,
+      data-example: id,
+      data-kind: kind,
+      data-source: json.encode(source.text),
+    )
+    if bib != none { attrs.insert("data-bib", json.encode(bib)) }
+    html.elem("div", attrs: attrs, {
+      source
+      if output {
+        html.elem("details", attrs: (class: "static-result"), {
+          html.elem("summary", [Show output])
+          html.elem("picture", {
+            html.elem("source", attrs: (media: "(max-width: 600px)", srcset: "examples/" + id + "-narrow.svg"))
+            html.elem("img", attrs: (loading: "lazy", src: "examples/" + id + ".svg", alt: "Output of " + id))
+          })
+        })
+      }
+    })
+  } else { highlighter(source, lang: false) }
+}
