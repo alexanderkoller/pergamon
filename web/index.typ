@@ -19,6 +19,13 @@
   } else { it }
 }
 #el("link", attrs: (rel: "icon", href: assets + "library.svg"))
+#el("link", attrs: (
+  rel: "preload",
+  href: assets + "fonts/LibertinusSerif-Regular.otf",
+  "as": "font",
+  type: "font/otf",
+  crossorigin: "anonymous",
+))
 #el("link", attrs: (rel: "stylesheet", href: assets + "manual.css"))
 #el("script", attrs: (src: assets + "manual.js", defer: ""))
 #el("header")[

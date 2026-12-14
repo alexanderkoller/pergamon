@@ -1,7 +1,8 @@
 @font-face {
   font-family: Libertinus;
   src: url(fonts/LibertinusSerif-Regular.otf);
-  font-display: swap;
+  /* Keep the first visible face if the preloaded font arrives late. */
+  font-display: optional;
 }
 body {
   --measure: 710px;
