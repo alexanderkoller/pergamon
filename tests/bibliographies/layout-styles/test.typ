@@ -25,5 +25,6 @@
 
 #refsection(style: alphabetic-style())[
   #cite("a", "b", "c")
-  #print-bibliography(title: [Alphabetic], spacing: 0.6em, label-sep: 1.4em)
+  #set par(spacing: 0.6em)
+  #print-bibliography(title: [Alphabetic], label-sep: 1.4em)
 ]

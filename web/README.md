@@ -4,6 +4,21 @@ Run `npm ci --prefix web` first. The [style builder](builder/README.md)
 uses Node.js and Python 3.11+. Run `./web/build.sh` with Typst 0.15.0.
 Typst downloads Citegeist 0.4.0 from Typst Universe on first use.
 
+## Editing the manual
+
+Run `./web/watch.sh` and open [the live preview](http://127.0.0.1:8795/dev/).
+Use `--port 9000` to choose another port. Save a change to the manual,
+library, bibliography, CSS or JavaScript to reload the development page
+at the same scroll position. Reloading discards edits made in **Try it!**.
+If compilation fails, check the terminal and save again. Stop with Ctrl-C.
+
+The watcher checks for saved files every 200 ms and builds in a temporary
+directory. It prepares the releases once, generates the PDF on demand
+and skips the two-width validation of each listing. Run `./web/build.sh`
+for a complete check before publishing.
+
+## Serving a full build
+
 - The site root serves the release named in [release.txt](release.txt).
 - Each release also has a permanent URL such as `/pergamon/0.8.0/`. Both
   the manual and the builder offer a version picker.
@@ -11,8 +26,8 @@ Typst downloads Citegeist 0.4.0 from Typst Universe on first use.
   and its examples import the local library.
 
 Serve the site with `python3 -m http.server 8794 --bind 127.0.0.1 --directory web/dist`.
-Open the [development manual](http://127.0.0.1:8794/dev/#try-first) or the
-[release manual](http://127.0.0.1:8794/#try-first). The editor needs HTTP.
+Open the [development manual](http://127.0.0.1:8794/dev/) or the
+[release manual](http://127.0.0.1:8794/). The editor needs HTTP.
 
 ## Promoting a release
 
@@ -49,6 +64,15 @@ no JavaScript. The linked PDF also contains the illustrations.
 
 ## Rendering
 
+Both build modes split the chapter wrapped in `#manual.api[...]` into
+an [API index](http://127.0.0.1:8795/dev/api/) and a page for each documented
+function or variable. The short citation commands share the `cite/` page.
+`web/pages.mjs` groups entries by heading, rewrites links to the guide and
+generates stable anchors such as `api/print-bibliography/#sorting`. It also
+handles frozen manuals from before the wrapper. Keep the chapter in
+`pergamon.typ` so it remains part of the continuous PDF. The full build
+runs `node web/check-pages.mjs` to check the generated pages and links.
+
 `web/content.typ` includes `pergamon.typ` when generating an edition.
 `web/index.typ` supplies the shared page template during site assembly. The helpers in `web/manual.typ` adapt code listings,
 example figures and Tidy output to the export target. Each example is typeset
@@ -58,25 +82,45 @@ relative so the same build works locally and under the Pages project path.
 
 ## Editable examples
 
-Use `manual.example(zebraw, id, kind, source)` in pergamon.typ for a runnable
-listing. Choose a stable lowercase identifier with optional hyphens. The
-URL fragment will be `#try-` followed by the identifier. A listing may
-also supply `bib:` with BibTeX text. The paged manual passes the same raw source to its highlighter.
+Write the complete program in a single raw block. The same helper works in
+`pergamon.typ` and in Tidy comments (prefix each line with `///`).
 
-The context in [examples/build.py](examples/build.py) supplies any surrounding
-code. Use `document` for a complete program, `imports` for a program missing
-its import, `body` or `collection` for code needing one or several entries,
-`citation` for a citation call, `reference` for a formatter expression,
-`bibliography` for a show-all call, and `bib` for a BibTeX listing.
-The build compiles every marked listing with native Typst at two widths.
-It stops on errors and discards the rendered output.
+````typ
+#example(```typ
+#import "lib.typ": *
+#add-bib-resource(read("bibliography.bib"))
+#refsection(style: numeric-style())[
+  #cite("bender20:_climb_nlu")
+  // begin
+  #set par(spacing: 0.5em)
+  #print-bibliography()
+  // end
+]
+```)
+````
+
+The PDF and collapsed HTML show the lines between standalone `// begin`
+and `// end` comments, with common indentation removed. Use more pairs
+for separate excerpts or omit both markers to show the entire program.
+The editor highlights the excerpts in the full program. The markers never
+appear in the editor or download. Release builds substitute the package
+import for `#import "lib.typ"` automatically.
+
+The default `bibliography.bib` contains Bender and Koller (2020). Pass
+`bib:` with a raw block or string to replace it. Use `show-bib: true` to
+display that file and open its editor tab first. The build compiles each
+program at two widths and stops on errors.
+
+In Tidy comments, use `#api-link("format-reference")[default reference style]`
+for a link to a function with custom text. The same link works in the PDF
+and on the individual HTML pages.
 
 **Try it!** loads the edition's examples, CodeMirror and the shared Typst
 worker on demand. The editor and builder show compiler download progress
 after 250 ms, followed by an indeterminate bar during initialization.
 The worker uses only the edition's bundled files. Each run replaces the
 document and bibliography. Stop terminates the worker, and the next edit
-starts a fresh one. Edits persist in memory until the page reloads. The editor opens main.typ and highlights the example in its surrounding document. Downloads contain main.typ and
+starts a fresh one. Edits persist in memory until the page reloads. Downloads contain main.typ and
 bibliography.bib. Development downloads also include the local library,
 dependencies and license notices.
 
@@ -89,9 +133,9 @@ trailing slash to test a different port or a project subdirectory.
 
 In the repository's **Settings → Pages → Build and deployment**, set **Source**
 to **GitHub Actions**. The [Documentation workflow](../.github/workflows/documentation.yml)
-builds on pushes and manual runs. Only the default branch deploys to Pages.
-The deployment job reports the published URL. To republish without a new
-commit, select **Actions → Documentation → Run workflow** on the default branch.
+runs only when started manually. To publish to Pages, select
+**Actions → Documentation → Run workflow** on the default branch.
+Other branches build without deploying. The deployment job reports the published URL.
 
 The Libertinus Serif font comes from Typst's bundled fonts and is distributed
 under the [SIL Open Font License](fonts/OFL.txt).

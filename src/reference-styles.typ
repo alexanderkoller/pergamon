@@ -1074,10 +1074,12 @@
 /// The standard reference style. It is modeled after the standard
 /// bibliography style of #biblatex.
 ///
+/// #llm-content[
 /// Returns a function that takes a reference dictionary and produces the
 /// inline body of the entry. The sorted row index is `reference.derived.index`.
 /// The citation style supplies the label. Use `print-bibliography` to highlight
 /// the complete entry.
+/// ] // llm-content
 ///
 /// -> function
 #let format-reference(
@@ -1331,15 +1333,24 @@
     /// approximate/uncertain markers, BCE years, and optional times of day.
     ///
     /// Example:
-    /// ```
-    /// format-date: (date, reference, field-name, options) => {
-    ///   if field-name == "urldate" {
-    ///     "accessed " + str(date.start.year)
-    ///   } else {
-    ///     default-format-date(date, reference, field-name, options)
-    ///   }
-    /// }
-    /// ```
+    /// #example(
+    /// ```typ
+    /// #import "lib.typ": *
+    /// #add-bib-resource("@online{demo, title={Example}, url={https://example.org}, urldate={2024-03-14}}")
+    /// #refsection(style: authoryear-style())[
+    ///   #print-bibliography(show-all: true, format-reference: format-reference(
+    ///     // begin
+    ///     format-date: (date, reference, field-name, options) => {
+    ///       if field-name == "urldate" {
+    ///         "accessed " + str(date.start.year)
+    ///       } else {
+    ///         default-format-date(date, reference, field-name, options)
+    ///       }
+    ///     }
+    ///     // end
+    ///   ))
+    /// ]
+    /// ```)
     ///
     /// -> function
     format-date: default-format-date,
@@ -1424,12 +1435,24 @@
     /// pass `none` to indicate that no additional fields need to be printed.
     ///
     /// For example, both of these will work:
-    /// ```
-    /// additional-fields: ("award",)
-    ///
-    /// additional-fields: ((reference, options) =>
-    ///    ifdef(reference, "award", (:), award => [*#award*]),)
-    /// ```
+    /// #example(
+    /// ```typ
+    /// #import "lib.typ": *
+    /// #add-bib-resource(read("bibliography.bib"))
+    /// #refsection(style: authoryear-style())[
+    ///   #print-bibliography(show-all: true, title: none, format-reference: format-reference(
+    ///     // begin
+    ///     additional-fields: ("award",)
+    ///     // end
+    ///   ))
+    ///   #print-bibliography(show-all: true, title: none, format-reference: format-reference(
+    ///     // begin
+    ///     additional-fields: ((reference, options) =>
+    ///        ifdef(reference, "award", (:), award => [*#award*]),)
+    ///     // end
+    ///   ))
+    /// ]
+    /// ```)
     ///
     /// -> array | none
     additional-fields: none,

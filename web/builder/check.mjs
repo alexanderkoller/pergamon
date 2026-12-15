@@ -60,6 +60,45 @@ try {
     }
     const first = await check()
     await page.screenshot({ path: 'dist/' + (prefix ? 'dev' : 'release') + '.png' })
+    // Collapsing at the scroll limit must leave the toggle under the pointer.
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      const last = page.locator('summary').last()
+      await last.evaluate((el) => {
+        el.parentElement.open = true
+        el.scrollIntoView({ block: 'center' })
+      })
+      const position = () => last.evaluate((el) => {
+        const { x, y, width } = el.getBoundingClientRect()
+        return [x, y, width]
+      })
+      const before = await position()
+      await last.click()
+      assert.deepEqual(await position(), before)
+      await last.press('Enter')
+      assert.deepEqual(await position(), before)
+      assert(await page.evaluate(() => ['aside', 'section', 'nav'].every((selector) => {
+        const el = document.querySelector(selector)
+        return el.scrollWidth <= el.clientWidth
+      })))
+      await last.click()
+      await page.evaluate(() => {
+        window.scrollTo(0, 0)
+        document.querySelector('aside').scrollTop = 0
+      })
+    }
+    await page.setViewportSize({ width: 1280, height: 960 })
+    const headings = page.locator('[data-scope]:visible h2')
+    await page.fill('#search', 'maxnames')
+    assert.deepEqual(await headings.allTextContents(), ['Citation style', 'Reference style'])
+    for (const scope of ['citation', 'reference']) {
+      const group = page.locator('[data-scope="' + scope + '"]')
+      assert(await group.locator('[name="' + scope + '.maxnames"]').isVisible())
+      assert.equal(await group.locator('[name]:not([name^="' + scope + '."])').count(), 0)
+    }
+    await page.fill('#search', 'journal')
+    assert.deepEqual(await headings.allTextContents(), ['Reference style'])
+    await page.fill('#search', '')
     const toggle = (name) => () => page.locator('[name="' + name + '"]').click()
     for (const fragment of ['Chen et al.', '2022b', 'p. 12', 'e17', 'Public space', '2403.01234',
       'Translated', 'City Histories', 'Walking Lisbon', 'Amal Idris', 'Seoul', 'n.d.']) {
@@ -114,7 +153,13 @@ try {
     await page.setViewportSize({ width: 390, height: 844 })
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await page.screenshot({ path: 'dist/mobile.png' })
-    await page.click('.customize a')
+    await page.locator('[name="reference.print-isbn"]').evaluate((el) =>
+      el.scrollIntoView({ block: 'center' }),
+    )
+    await page.click('[data-panel=code]')
+    const code = await page.locator('#code').boundingBox()
+    assert(code.y >= (await page.locator('header').boundingBox()).height && code.y < 844)
+    await page.click('#code a[href$="#customizing-the-reference-style"]')
     await page.waitForSelector('#customizing-the-reference-style')
     assert.equal(page.url(), base + prefix + '#customizing-the-reference-style')
     console.log(prefix || 'release', 'passed')

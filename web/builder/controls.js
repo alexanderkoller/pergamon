@@ -40,17 +40,18 @@ const citation = [
   ['author-year-separator', 'Author and year'],
   ['citation-separator', 'Between citations'],
   ['merge-separator', 'Between merged years'],
-  ...lengths,
-]
-const citationDetails = [
-  ['prefix-separator', 'After prefix'],
-  ['suffix-separator', 'Before suffix'],
-  ...lists,
   ['missing-citation', 'Missing keys', { Placeholder: '"placeholder"', Error: '"error"' }],
 ]
+const language = [
+  ['bibstring-style', 'Term length', { Long: '"long"', Short: '"short"' }],
+  ['bibstring', 'Custom terms', 'terms'],
+]
 const references = {
-  References: [
+  'Dates, links & identifiers': [
     ['print-date-after-authors', 'Year after authors'],
+    ['show-date-times', 'Show time of day'],
+    ['show-date-seconds', 'Include seconds'],
+    ['show-date-timezones', 'Include time zone'],
     ['link-titles', 'Link titles'],
     ['print-doi', 'Show DOI'],
     ['print-url', 'Show URL'],
@@ -113,12 +114,8 @@ const references = {
     ['comma', 'Between fields'],
   ],
   'Language & fields': [
-    ['bibstring-style', 'Term length', { Long: '"long"', Short: '"short"' }],
-    ['bibstring', 'Custom terms', 'terms'],
+    ...language,
     ['suppress-fields', 'Hide fields', 'fields'],
-    ['show-date-times', 'Show time of day'],
-    ['show-date-seconds', 'Include seconds'],
-    ['show-date-timezones', 'Include time zone'],
   ],
 }
 
@@ -192,20 +189,19 @@ export function groups(schema, family) {
         }
       } else controls.push(base)
     }
-    if (controls.length) result.push({ title, controls })
+    if (controls.length) result.push({ scope, title, controls })
   }
   const brackets = ['format-brackets', 'Brackets', wrap]
   const authorYear = family === 'authoryear'
-  add('citation', 'Citations', authorYear ? citation : [brackets, ...citation])
-  add('reference', 'References', references.References)
-  add('citation', 'More citation options', [
+  add('citation', 'Labels & grouping', authorYear ? citation : [brackets, ...citation])
+  add('citation', 'Names & lists', [...lengths, ...lists])
+  add('citation', 'Punctuation', [
     ...(authorYear ? [brackets] : []),
-    ...citationDetails,
-    ...references['Language & fields'].slice(0, 2),
+    ['prefix-separator', 'After prefix'],
+    ['suffix-separator', 'Before suffix'],
   ])
-  for (const [title, entries] of Object.entries(references)) {
-    if (title !== 'References') add('reference', title, entries)
-  }
+  add('citation', 'Language', language)
+  for (const [title, entries] of Object.entries(references)) add('reference', title, entries)
   return result
 }
 

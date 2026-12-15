@@ -12,9 +12,30 @@ versions.addEventListener("keydown", (event) => {
     versions.querySelector("summary").focus();
   }
 });
+const api = document.body.classList.contains("api");
+const bookmarks = document.querySelector("#api-bookmarks");
+if (bookmarks) {
+  const routes = JSON.parse(bookmarks.textContent);
+  const redirect = () => {
+    const id = location.hash.slice(1);
+    if (!document.getElementById(id) && Object.hasOwn(routes, id))
+      location.replace(routes[id]);
+  };
+  window.addEventListener("hashchange", redirect);
+  window.addEventListener("DOMContentLoaded", redirect);
+}
+
 const entries = [];
 let chapter, group;
-for (const h of main.querySelectorAll("h2, h3, h4, main > h5")) {
+if (api) {
+  for (const a of outline.querySelectorAll("a")) {
+    entries.push({ a, h: document.getElementById(a.hash.slice(1)) });
+  }
+  const current = chapters.querySelector('[aria-current="page"]');
+  if (current && current.offsetTop > chapters.clientHeight - 60)
+    chapters.scrollTop = Math.max(0, current.offsetTop - 120);
+}
+for (const h of api ? [] : main.querySelectorAll("h2, h3, h4, main > h5")) {
   const name = h.textContent.replace(/^\d+(?:\.\d+)* /, "");
   const slug = name
     .toLowerCase()
@@ -45,17 +66,25 @@ for (const h of main.querySelectorAll("h2, h3, h4, main > h5")) {
 }
 let active;
 function update() {
-  const current =
+  const atEnd = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+  const current = api && atEnd ? entries.at(-1) :
     entries.findLast((e) => e.h.getBoundingClientRect().top <= 114) ||
     entries[0];
   // Keep the hero visible when switching at the top of the manual.
   const hash = scrollY < 10 ? "" : current.h.id;
   for (const link of versions.querySelectorAll("a")) {
+    if (api && !link.dataset.samePage) continue;
     if (link.hash.slice(1) !== hash) link.hash = hash;
   }
   if (current === active) return;
   active?.a.removeAttribute("aria-current");
   current.a.setAttribute("aria-current", "location");
+  if (api) {
+    active = current;
+    const y = current.a.getBoundingClientRect().top;
+    if (y < 110 || y > innerHeight - 48) outline.scrollTop += y - 180;
+    return;
+  }
   if (!search.value && !search.matches(":focus")) {
     const target = current.a.matches(".minor")
       ? current.chapter.items[0].a
@@ -79,12 +108,14 @@ function update() {
   if (selected) outline.scrollTop = Math.max(0, selected.offsetTop - 140);
 }
 window.addEventListener("scroll", update, { passive: true });
+const scrollPane = api ? chapters : chapters.parentElement;
+const searchable = [...chapters.querySelectorAll("a")];
 function filter() {
   const q = search.value.toLowerCase().trim();
-  for (const { a } of entries)
+  for (const a of searchable)
     a.hidden = !a.textContent.toLowerCase().includes(q);
   chapters.classList.toggle("filtered", !!q);
-  chapters.parentElement.scrollTop = 0;
+  scrollPane.scrollTop = 0;
 }
 search.oninput = filter;
 const menu = document.querySelector("#menu");
@@ -105,11 +136,11 @@ document.onkeydown = (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "k") {
     e.preventDefault();
     toggleMenu(true);
-    chapters.parentElement.scrollTop = 0;
+    scrollPane.scrollTop = 0;
     search.focus();
   }
   if (e.key === "Enter" && e.target === search) {
-    entries.find(({ a }) => !a.hidden)?.a.click();
+    searchable.find((a) => !a.hidden)?.click();
   }
   if (e.key === "Escape") {
     toggleMenu(false);
@@ -153,13 +184,14 @@ for (const code of main.querySelectorAll("pre > code")) {
   pre.replaceWith(frame);
   frame.append(bar, pre);
 }
+const edition = new URL(document.querySelector(".guide-link").href);
 const archiveReader = new URL("runtime/gzip.js", document.currentScript.src);
 async function loadFigures() {
   const slots = main.querySelectorAll("svg[data-illustration]");
   if (!slots.length) return;
   const { readJSON } = await import(archiveReader.href);
-  const { symbols, figures } = await readJSON("illustrations.json.gz");
-  if (figures.length !== slots.length) throw Error("Illustration count mismatch");
+  const { symbols, figures } = await readJSON(new URL("illustrations.json.gz", edition));
+
 
   // Definitions must remain available when either responsive layout is hidden.
   const shared = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -167,13 +199,17 @@ async function loadFigures() {
   shared.style.cssText = "position:absolute;width:0;height:0";
   shared.innerHTML = "<defs>" + symbols + "</defs>";
   main.prepend(shared);
-  for (const slot of slots) slot.innerHTML = figures[slot.dataset.illustration];
+  for (const slot of slots) {
+    const figure = figures[slot.dataset.illustration];
+    if (figure == null) throw Error("Missing illustration");
+    slot.innerHTML = figure;
+  }
 }
 loadFigures().catch((error) => {
   console.error(error);
   for (const slot of main.querySelectorAll("svg[data-illustration]")) {
     const link = document.createElement("a");
-    link.href = "pergamon.pdf";
+    link.href = new URL("pergamon.pdf", edition);
     link.textContent = "Illustration unavailable. Open the PDF.";
     slot.replaceWith(link);
   }
@@ -200,12 +236,14 @@ document.fonts.ready.then(() => {
 
 let examples;
 async function example(name) {
-  examples ??= fetch("examples.json").then((response) => {
+  examples ??= fetch(new URL("examples.json", edition)).then((response) => {
     if (!response.ok) throw Error("Could not load examples");
     return response.json();
   });
   try {
-    return (await examples)[name];
+    const spec = (await examples)[name];
+    if (!spec) throw Error("This example is missing. Rebuild and reload the manual.");
+    return spec;
   } catch (error) {
     examples = null;
     throw error;
@@ -220,9 +258,14 @@ for (const box of main.querySelectorAll("[data-example]")) {
   button.className = "try";
   button.textContent = "Try it!";
   bar.append(button);
+  const failure = document.createElement("p");
+  failure.setAttribute("role", "alert");
+  failure.hidden = true;
+  box.append(failure);
   button.onclick = async () => {
     button.disabled = true;
     button.textContent = "Opening…";
+    failure.hidden = true;
     try {
       const [editor, spec] = await Promise.all([
         import(runtimeURL.href),
@@ -232,6 +275,10 @@ for (const box of main.querySelectorAll("[data-example]")) {
     } catch (error) {
       console.error(error);
       button.textContent = "Retry editor";
+      failure.textContent = location.protocol === "file:"
+        ? "Try it! needs a web server. Run ./web/watch.sh and open the URL it prints."
+        : "Could not open the editor. " + error.message;
+      failure.hidden = false;
     } finally {
       button.disabled = false;
     }

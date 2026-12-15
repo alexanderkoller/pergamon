@@ -24,12 +24,9 @@
   reference-style: ref => [REFERENCE],
 ))
 
-#let validate-style(style) = {
-  assert(type(style) == dictionary and type(style.at("citation-style", default: none)) == dictionary,
-    message: "A style bundle needs a complete citation-style dictionary.")
-  assert(type(style.at("reference-style", default: none)) == function,
-    message: "A style bundle needs a reference-style function.")
-  let citation = style.citation-style
+#let validate-citation-style(citation) = {
+  assert(type(citation) == dictionary,
+    message: "Expected a complete citation style such as format-citation-numeric().")
   assert(("label-generator" in citation) != ("global-label-generator" in citation),
     message: "A citation style must provide exactly one of label-generator and global-label-generator.")
   let generator = if "label-generator" in citation { "label-generator" } else { "global-label-generator" }
@@ -42,18 +39,25 @@
 /// Parses #bibtex references and makes them available to #bibtypst.
 /// Due to architectural limitations in Typst, #bibtypst cannot read
 /// #bibtex from a file. You will therefore typically call `read` yourself, like this:
-/// #import "@preview/zebraw:0.5.5": *
-/// #zebraw(lang: false,
+/// #example(
 /// ```typ
+/// #import "lib.typ": *
+/// // begin
 /// #add-bib-resource(read("bibliography.bib"))
-/// ```
-/// )
+/// // end
+/// #refsection(style: authoryear-style())[
+///   #cite("bender20:_climb_nlu")
+///   #print-bibliography()
+/// ]
+/// ```)
 ///
 /// You can call `add-bib-resource` multiple times, and this will add
 /// the contents of multiple bib files. By default, duplicate bibliography
 /// keys are an error, even if they occur in different source files.
+/// #llm-content[
 /// #pergamon trims leading and trailing whitespace from imported strings.
 /// It treats empty fields as if they were not present in the #bibtex entry.
+/// ] // llm-content
 ///
 /// -> none
 #let add-bib-resource(
@@ -68,9 +72,18 @@
     /// For instance, this value of `filter` for @print-bibliography will only
     /// show the references that were assigned the source id `other.bib`:
     ///
-    /// ```
-    /// filter: reference => reference.fields.at("source-id", default: none) == "other.bib"
-    /// ```
+    /// #example(
+    /// ```typ
+    /// #import "lib.typ": *
+    /// #add-bib-resource(read("bibliography.bib"), source-id: "other.bib")
+    /// #refsection(style: authoryear-style())[
+    ///   #print-bibliography(show-all: true,
+    ///     // begin
+    ///     filter: reference => reference.fields.at("source-id", default: none) == "other.bib"
+    ///     // end
+    ///   )
+    /// ]
+    /// ```)
     ///
     /// -> str | none
     source-id: none,
@@ -255,8 +268,11 @@
 /// A typical example is the following show rule, which colors references to my own publications
 /// green and all others blue.
 ///
-/// #zebraw(lang: false,
+/// #example(
 /// ```typ
+/// #import "lib.typ": *
+/// #add-bib-resource(read("bibliography.bib"))
+/// // begin
 /// #show link: it => if-citation(it, value => {
 ///    if "Koller" in family-names(value.reference.parsed.author) {
 ///      set text(fill: green)
@@ -265,6 +281,11 @@
 ///      set text(fill: blue)
 ///      it
 ///  }})
+/// // end
+/// #refsection(style: authoryear-style())[
+///   #cite("bender20:_climb_nlu")
+///   #print-bibliography()
+/// ]
 /// ```)
 ///
 /// -> content
@@ -317,16 +338,29 @@
 ///
 /// -> none
 #let refsection(
+  /// #llm-content[
   /// A style bundle such as `numeric-style()`. Its `reference-style`
   /// function formats each entry. Its `citation-style` dictionary determines
   /// how works are cited and labelled. See @sec:style-bundles for examples
   /// and @sec:custom-styles for the functions a custom style must supply.
   ///
-  /// With `auto`, the section reuses the preceding bundle. If no bundle
-  /// has been specified, citations and references appear as placeholders.
+  /// If both arguments are `auto`, the preceding styles carry over.
+  /// If the first section specifies neither style, citations and references
+  /// appear as placeholders.
+  /// ] // llm-content
   ///
   /// -> dictionary | auto
   style: auto,
+
+  /// #llm-content[
+  /// A complete citation style such as `format-citation-numeric()`.
+  /// It supplies both citation formatting and bibliography labels.
+  /// Use this instead of `style` and pass `format-reference` to each
+  /// @print-bibliography call in the section.
+  /// ] // llm-content
+  ///
+  /// -> dictionary | auto
+  format-citation: auto,
 
   /// The section of the document that is to be wrapped in this `refsection`.
   /// -> content
@@ -351,8 +385,15 @@
   bibliography-position.update((row: 0, number: 0))
 
   if style != auto {
-    validate-style(style)
+    assert(format-citation == auto,
+      message: "Pass either style or format-citation to refsection, not both.")
+    assert(type(style) == dictionary and type(style.at("reference-style", default: none)) == function,
+      message: "A style bundle needs a reference-style function.")
+    validate-citation-style(style.at("citation-style", default: none))
     current-style-bundle.update(style)
+  } else if format-citation != auto {
+    validate-citation-style(format-citation)
+    current-style-bundle.update((citation-style: format-citation, reference-style: none))
   }
 
   context {
@@ -737,17 +778,28 @@
 ///
 /// -> none
 #let print-bibliography(
-    /// Override the bundle's reference style for this list. The function
-    /// takes a reference dictionary and returns inline content without a label.
-    /// Its zero-based `derived.index` includes the row offset from `resume-after`
+    /// Reference style that will be used to format the entries in this bibliography.
+    /// If `auto`, it will use the reference style from the surrounding refsection's
+    /// style bundle. If the refsection specifies
+    /// only `format-citation`, the `format-reference` argument is required.
+    // Otherwise it overrides the bundle's reference
+    /// style for this list.
+    ///
+    /// #llm-content[
+    /// The function takes a reference dictionary and
+    /// returns inline content without a label.
+    /// The zero-based `derived.index` entry in the reference dictionary includes the row offset from `resume-after`
     /// and is assigned before reversing the display order.
+    /// ] // llm-content
     ///
     /// -> auto | function
     format-reference: auto,
 
+    /// #llm-content[
     /// Transform a complete entry with `(rendered, reference) => content`.
     /// With automatic label width the function is also called on the label
     /// alone for measurement. Set a fixed width if it needs the complete body.
+    /// ] // llm-content
     ///
     /// -> function
     highlight: (rendered, reference) => rendered,
@@ -770,8 +822,11 @@
     ///
     /// See @sec:dates for details on how parsed dates are exposed by Citegeist. If
     /// a field of the publication date (year, month, day) is missing, it is treated
-    /// as zero for the purposes of sorting. Both year and date sorting use
+    /// as zero for the purposes of sorting.
+    /// #llm-content[
+    /// Both year and date sorting use
     /// the start of a date range, so an open start counts as a missing date.
+    /// ] // llm-content
     ///
     /// If `none` or the string `"none"` is passed as the `sorting` argument, the references
     /// are sorted in the order in which they are cited in the document.
@@ -818,16 +873,16 @@
     ///
     filter: reference => true,
 
-    /// Paragraph spacing between bibliography entries in paged output.
-    /// -> length
-    spacing: 1.2em,
-
+    /// #llm-content[
     /// Horizontal space between a bibliography label and its body.
+    /// ] // llm-content
     /// -> length
     label-sep: 0.8em,
 
+    /// #llm-content[
     /// Width reserved for labels in paged output. Use `auto` for the
     /// widest highlighted label. Unlabelled lists reserve no space.
+    /// ] // llm-content
     /// -> auto | length
     label-width: auto,
 
@@ -851,11 +906,13 @@
     ///   #bibtex field specified under `labelnamefield` is used.
     /// - Otherwise, the first field name in `labelname-fields` that is defined in the
     ///   #bibtex entry is used.
+    /// #llm-content[
     /// - If none of these fields is defined, the reference has no labelname and
     ///   the citation style may fall back to a label, title, or entry key.
     ///
     /// On success, the parsed name value and source field are stored together in
     /// `reference.derived.labelname` as `(value: ..., source: ...)`.
+    /// ] // llm-content
     ///
     /// #pergamon assumes that the labelname field contains a list of names.
     ///
@@ -882,10 +939,12 @@
       "maintitle"
     ),
 
+    /// #llm-content[
     /// Continue numbering within the same refsection. By default, each
     /// numeric bibliography starts at 1. Pass `resume-after: 7` to start at
     /// 8, or `resume-after: auto` to continue where the previous list ended.
     /// Entries with a shorthand do not use a number. See @sec:continuous-numbering.
+    /// ] // llm-content
     ///
     /// -> int | auto
     resume-after: 0,
@@ -902,6 +961,10 @@
   let style = current-style-bundle.get()
   let citation = style.citation-style
   let describe = if format-reference == auto { style.reference-style } else { format-reference }
+
+  assert(describe != none,
+    message: "Missing reference style. Pass format-reference: format-reference() to print-bibliography " +
+      "or use a style bundle instead, e.g. refsection(style: numeric-style()).")
 
   let start = if resume-after == auto { bibliography-position.get() } else {
     (row: resume-after, number: resume-after)
@@ -982,5 +1045,5 @@
   })
   if reversed { entries = entries.rev() }
 
-  render-bibliography(entries, title, outlined, highlight, spacing, label-sep, label-width)
+  render-bibliography(entries, title, outlined, highlight, label-sep, label-width)
 }

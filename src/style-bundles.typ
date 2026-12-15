@@ -14,9 +14,12 @@
   /// 
   /// Citation styles are triples of a label generator,
   /// a reference labeler, and a citation formatter, as
-  /// explained in @sec:custom-styles. Supply exactly one of
+  /// explained in @sec:custom-styles.
+  /// #llm-content[
+  /// Supply exactly one of
   /// `label-generator` and `global-label-generator` in the citation style.
   /// The bundle keeps the complete dictionary under `citation-style`.
+  /// ] // llm-content
   /// 
   /// -> function
   citation-factory, 
@@ -50,8 +53,11 @@
 }
 
 /// The _numeric_ style bundle, which combines
-/// the default reference style with the numeric citation style.
+/// the #api-link("format-reference")[default reference style]
+/// with the #api-link("format-citation-numeric")[numeric citation style].
+/// #llm-content[
 /// Its `global-label-generator` assigns numbers only to entries without a shorthand.
+/// ] // llm-content
 /// 
 /// -> dictionary
 #let numeric-style(
@@ -76,7 +82,8 @@
 }
 
 /// The _alphabetic_ style bundle, which combines
-/// the default reference style with the alphabetic citation style.
+/// the #api-link("format-reference")[default reference style]
+/// with the #api-link("format-citation-alphabetic")[alphabetic citation style].
 /// 
 /// -> dictionary
 #let alphabetic-style(
@@ -101,7 +108,8 @@
 }
 
 /// The _authoryear_ style bundle, which combines
-/// the default reference style with the authoryear citation style.
+/// the #api-link("format-reference")[default reference style]
+/// with the #api-link("format-citation-authoryear")[authoryear citation style].
 /// 
 /// -> dictionary
 #let authoryear-style(

@@ -1,4 +1,4 @@
-// A manually assembled bundle behaves like the built-in constructor.
+// Pass citation and reference styles separately, as in Section 3.1.
 
 #import "/lib.typ": *
 
@@ -19,8 +19,8 @@
 #let fcite = format-citation-numeric()
 #let fref = format-reference()
 
-#refsection(style: (citation-style: fcite, reference-style: fref))[
+#refsection(format-citation: fcite)[
   Article: #cite("doe2024")
 
-  #print-bibliography()
+  #print-bibliography(format-reference: fref)
 ]

@@ -4,12 +4,11 @@
 #import "/tests/helpers.typ": reference-anchors
 #set page(width: 180pt, height: 65pt, margin: 10pt)
 #set text(size: 10pt, top-edge: 8pt, bottom-edge: -2pt)
-#set par(spacing: 2pt)
+#set par(spacing: 5pt)
 #add-bib-resource(range(7).map(i => "@manual{k" + str(i) + ",title={Item}}").join("\n"))
 #refsection(style: authoryear-style())[
   #print-bibliography(
     title: none, show-all: true, sorting: r => r.entry_key,
-    spacing: 5pt,
     format-reference: ref => [Entry #metadata(ref.derived.index)<line>#ref.derived.index],
   )
 ]

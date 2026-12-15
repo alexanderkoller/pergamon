@@ -31,15 +31,46 @@
   #x
 ]
 
-// #let llm-content(x) = box(inset: 6pt, fill: rgb("#eaf4ff"), stroke: 1pt, width: 100%)[#x]
+#let llm-content(x) = context if sys.inputs.at("review", default: "") == "pdf" { x } else {
+  let marker = [*LLM GENERATED SECTION FOLLOWS*]
+  if target() == "html" {
+    html.elem("div", attrs: (class: "llm-content"), {
+      html.elem("div", attrs: (class: "llm-marker"), marker)
+      parbreak()
+      x
+    })
+  } else {
+    text(fill: red, marker)
+    parbreak()
+    x
+  }
+}
 
-#let llm-content(x) = if sys.inputs.at("review", default: "") == "pdf" { x } else [
-  #text(fill: red)[*LLM GENERATED SECTION FOLLOWS*]
+#let example-import = if development { "lib.typ" } else { "@preview/pergamon:" + version }
+#let example-bib = "@" + read("bibs/bibliography.bib").split(regex("(?m)^@")).find(
+  entry => lower(entry).starts-with("inproceedings{bender20:_climb_nlu,")
+).trim()
+#let article-bib = ```bibtex
+@article{atlas,
+  author = {Mira Bell}, year = {2022},
+  title = {Reading the city}, journal = {Urban Studies},
+  volume = {18}, number = {2}, pages = {41--58}
+}
+```
+#let book-bib = ```bibtex
+@book{maps,
+  author = {Kai Chen}, year = {2018},
+  title = {Maps of Memory}, publisher = {Meridian Press}
+}
+```
+#let collection-bib = (example-bib, article-bib.text, book-bib.text).join("\n\n")
+#let example = manual.example.with(zebraw, example-import, example-bib)
 
-  #x
-]
-
+// Tidy prefixes function labels with the module name (empty here) and appends ().
 #let scope = (
+  "api-link": (name, body) => link(label("-" + name + "()"), body),
+  "example": example,
+  "llm-content": llm-content,
   "bibtypst": bibtypst,
   "bibtex": bibtex,
   "biblatex": biblatex,
@@ -93,8 +124,10 @@ Typst code, rather than CSL.
 - References retain nonstandard #bibtex fields (#link("https://github.com/typst/hayagriva/issues/240")[unlike in Hayagriva]),
   making it e.g. possible to split bibliographies based on keywords.
 
-I have used #pergamon for a number of nontrivial bibliographic scenarios, but I
-welcome your comments so that I can make it work more generally. #biblatex is a
+I have used #pergamon for a number of nontrivial bibliographic scenarios,
+including a 400-page project proposal with 1600 citations to 1100 references spread over 16 bibliographies.
+I think it is fair to say that #pergamon is battle-tested.
+Nonetheless, I #link("https://github.com/alexanderkoller/pergamon/issues")[welcome your bug reports and feature requests]. #biblatex is a
 very complex library to replicate, and I would like to prioritize features that
 people actually care about.
 
@@ -113,7 +146,6 @@ see also #link("https://github.com/alexanderkoller/pergamon/blob/main/example.pd
 #let example-scope = dictionary(example-lib) + (
   print-bibliography: print-bibliography.with(outlined: false),
 )
-#let example-import = if development { "lib.typ" } else { "@preview/pergamon:" + version }
 #let example-body = "#refsection(style: numeric-style())[
   ... some text here ...
   #cite(\"bender20:_climb_nlu\")
@@ -122,7 +154,7 @@ see also #link("https://github.com/alexanderkoller/pergamon/blob/main/example.pd
 ]"
 #let example-raw = "#import \"" + example-import + "\": *\n\n#add-bib-resource(read(\"bibliography.bib\"))\n\n" + example-body
 
-#manual.example(zebraw, "first", "document", raw(example-raw, lang: "typ", block: true))
+#example(raw(example-raw, lang: "typ", block: true))
 
 
 
@@ -195,32 +227,24 @@ mostly use style bundles in practice. They are explained in @sec:style-bundles.
 
 == Specifying styles
 
-#llm-content[
-Pass a style bundle to `refsection`. In @sec:example, `numeric-style()`
-numbers the references and uses the same labels in the text and the
-bibliography (\[1\], \[2\], and so on).
+There are two fundamental ways in which a style can be specified in Pergamon. The first is through a style bundle, as shown in the example in @sec:example: You pass a style bundle to the refsection’s style argument; the citations within this refsection then use this bundle’s citation style, and all calls to `print-bibliography` in the refsection use the bundle’s reference style. This should be sufficient for most uses of Pergamon.
 
-You can also put the two parts of the bundle together yourself. The
-following definition gives the same result as `numeric-style()`:
+Alternatively, you can specify the citation and reference styles separately:
 
-#manual.example(zebraw, "parts", "body",
-```typ
-#let style = (
-  citation-style: format-citation-numeric(),
-  reference-style: format-reference(),
-)
+#example(```typ
+#import "lib.typ": *
 
-#refsection(style: style)[
+#add-bib-resource(read("bibliography.bib"))
+
+// begin
+#refsection(format-citation: format-citation-numeric())[
   ... some text here ... #cite("bender20:_climb_nlu")
-  #print-bibliography()
+  #print-bibliography(format-reference: format-reference())
 ]
+// end
 ```)
 
-The citation style supplies the numbers and the brackets. The reference
-style formats the text that follows each number. To change just that text
-in one bibliography, pass a different `format-reference` function to
-`print-bibliography`, as in @sec:builtin-reference.
-]
+This will generate the same output as the original example (as in @fig:example-output); the code is more complicated, but makes the different components of the style bundle visible. Notice that the `refsection` is only passed a citation style. The `print-bibliography` function is passed a reference style in the format-reference argument. Make sure the refsection specifies a `style` or a `format-citation`, but not both.
 
 == Builtin reference style
 <sec:builtin-reference>
@@ -234,12 +258,22 @@ Entry type aliases are resolved as in #biblatex (e.g. `software` to `misc`).
 
 
 #let example-reference = ```typ
-#print-bibliography(
-  format-reference: format-reference(
-    print-date-after-authors: true,
-    format-quotes: it => it
-  ),
-)
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+#refsection(style: numeric-style())[
+  #cite("bender20:_climb_nlu")
+
+  // begin
+  #print-bibliography(
+    format-reference: format-reference(
+      print-date-after-authors: true,
+      format-quotes: it => it
+    ),
+  )
+  // end
+]
 ```
 
 #figure(
@@ -249,7 +283,7 @@ Entry type aliases are resolved as in #biblatex (e.g. `software` to `misc`).
       ... some text here ... #cite("bender20:_climb_nlu")
       #v(-1em)
 
-      #eval(example-reference.text, mode: "markup", scope: example-scope)
+      #eval(manual.split-example(example-reference.text).excerpt, mode: "markup", scope: example-scope)
     ]
   ],
   placement: top,
@@ -260,7 +294,7 @@ The builtin `format-reference` function can be customized by passing arguments t
 These arguments are explained in detail in @sec:package:builtin-reference. As one example,
 the following arguments will change the output of the example above to look like in @fig:modified-example-output:
 
-#manual.example(zebraw, "reference", "numeric-print", example-reference)
+#example(example-reference)
 
 We passed `true` for the argument `print-date-after-authors`. This moved the year from the end of the
 reference to just after the authors and put it in brackets.
@@ -286,25 +320,31 @@ when you use #bibtypst, _not_ `#cite(<key>)`.
 #pergamon replaces this citation command by a citation string, which depends
 on the citation style you use.
 
-#llm-content[
-Compare the same paper in @fig:example-output, @fig:example-alphabetic and
-@fig:example-authoryear. The _numeric_ style uses \[1\]. The _alphabetic_
-style combines the authors’ initials and the last two digits of the year
-to give \[BK20\]. Both styles repeat the label beside the entry in the
-bibliography. The _authoryear_ style prints (Bender and Koller 2020) in
-the text and leaves the entry unlabelled.
+
+The difference between the three builtin citation styles is illustrated in @fig:example-output (numeric), @fig:example-alphabetic (alphabetic), and @fig:example-authoryear (authoryear). _Numeric_ and _alphabetic_ both create a label for each bibliography entry;
+in the case of _numeric_, the label is the position in the bibliography, and in the case of _alphabetic_, it is a unique string consisting of the first characters of the author names and the year. In both cases, these labels are displayed next to the references and also used as the string to which `#cite(key)` expands. By contrast, _authoryear_ does not display any labels next to the references; it expands `#cite(key)` to a string consisting of the last names of the authors and the year.
 
 To change how a citation looks, pass the options listed in
 @sec:package:builtin-citation to the bundle’s `citation` argument.
 For example, this style prints “Bender and Koller `[2020]`” for a textual citation.
 
-#manual.example(zebraw, "brackets", "style",
-```typ
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+// begin
 #let style = authoryear-style(
   citation: (format-parens: nn(it => [[#it]])),
 )
-```)
+// end
+
+#refsection(style: style)[
+  #citet("bender20:_climb_nlu")
+
+  #print-bibliography()
 ]
+```)
 
 
 #figure(
@@ -349,11 +389,19 @@ Each citation style offers you different _citation forms_ for presenting your ci
 These are documented in @fig:citation-forms. Citation forms are selected using
 the optional `form` argument to the `cite` function:
 
-#manual.example(zebraw, "form", "citation",
-```typ
-#cite("bender20:_climb_nlu", form: "t")
-```
-)
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+#refsection(style: authoryear-style())[
+  // begin
+  #cite("bender20:_climb_nlu", form: "t")
+  // end
+
+  #print-bibliography()
+]
+```)
 
 If you do not specify a citation form, the `auto` citation forms will be used. For your
 convenience, #biblatex defines the functions `citet`, `citep`, `citen`, and `citeg`, which all
@@ -391,11 +439,19 @@ You can pass extra named arguments to the Pergamon citation commands
 citation formatter. For instance, the following citation will render as
 "(see Bender et al. 2020, p. 3)":
 
-#manual.example(zebraw, "affixes", "citation",
-```typ
-#cite("bender20:_climb_nlu", prefix: "see", suffix: "p. 3")
-```
-)
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+#refsection(style: authoryear-style())[
+  // begin
+  #cite("bender20:_climb_nlu", prefix: "see", suffix: "p. 3")
+  // end
+
+  #print-bibliography()
+]
+```)
 
 Currently, the only builtin citation style that supports such arguments
 is the _authoryear_ style. It accepts the `prefix` and `suffix` options,
@@ -422,20 +478,30 @@ these formatting functions.
 
 
 #let example-acl = ```typ
-#let dev = pergamon-dev
+#import "lib.typ": *
 
-#print-bibliography(
-  format-reference: format-reference(
-    print-date-after-authors: true,
-    format-functions: (
-      "maybe-with-date": (reference, options) => {
-        name => {
-          periods(name, (dev.date-with-extradate)(reference, options))
-        }
-      },
+#add-bib-resource(read("bibliography.bib"))
+
+#refsection(style: authoryear-style())[
+  #cite("bender20:_climb_nlu")
+
+  // begin
+  #let dev = pergamon-dev
+
+  #print-bibliography(
+    format-reference: format-reference(
+      print-date-after-authors: true,
+      format-functions: (
+        "maybe-with-date": (reference, options) => {
+          name => {
+            periods(name, (dev.date-with-extradate)(reference, options))
+          }
+        },
+      ),
     ),
-  ),
-)
+  )
+  // end
+]
 ```
 
 #figure(
@@ -445,7 +511,7 @@ these formatting functions.
       ... some text here ... #cite("bender20:_climb_nlu")
       #v(-1em)
 
-      #eval(example-acl.text, mode: "markup", scope: example-scope)
+      #eval(manual.split-example(example-acl.text).excerpt, mode: "markup", scope: example-scope)
     ]
   ],
   placement: top,
@@ -457,7 +523,7 @@ An example is shown in @fig:example-acl; this reference style replicates that of
 which typesets the year after the author, separated by periods. To achieve this format, you can override the formatting function `maybe-with-date`
 as shown below:
 
-#manual.example(zebraw, "acl", "print", example-acl)
+#example(example-acl)
 
 This is actually one of the more complex formatting functions. Like all formatting functions, it takes the `reference` and the usual
 `options` as argument. However, most other formatting functions just return some Typst content. By contrast, the drivers for the
@@ -489,18 +555,20 @@ A _reference style_ is a function that takes a reference dictionary
 (@sec:reference) and returns the text of one bibliography entry. For
 example, `ref => ref.fields.title` prints only the title.
 
-#llm-content[
-#manual.example(zebraw, "titles", "body",
-```typ
-#let style = (
-  citation-style: format-citation-numeric(),
-  reference-style: ref => ref.fields.title,
-)
-#refsection(style: style)[
-  #print-bibliography(show-all: true)
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+// begin
+#refsection(format-citation: format-citation-numeric())[
+  #print-bibliography(
+    format-reference: ref => ref.fields.title,
+    show-all: true
+  )
 ]
+// end
 ```)
-]
 
 A _citation style_ is a dictionary of three functions. Consider how the
 _alphabetic_ style cites the paper by Bender and Koller in @fig:example-alphabetic.
@@ -605,8 +673,12 @@ customize the citations. For example, you can get the result in
 @fig:modified-example-output by setting both reference options on the
 bundle:
 
-#manual.example(zebraw, "bundle", "body",
-```typ
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+// begin
 #let style = numeric-style(
   reference: (
     print-date-after-authors: true,
@@ -620,6 +692,7 @@ bundle:
 
   #print-bibliography()
 ]
+// end
 ```)
 
 
@@ -628,62 +701,86 @@ bundle:
 #v(-1em)
 == Multiple refsections
 
-A #bibtypst document consists of one or more `refsection`s. Each refsection is a segment of the document
+A #bibtypst document consists of one or more refsections. Each refsection is a segment of the document
 that shares a bibliography: #bibtypst collects all citations within each refsection and prints them in the
 refsection's bibliography. This allows you to have multiple bibliographies per document, as in the well-known
 #link("https://typst.app/universe/package/alexandria/")[Alexandria] package.
 
-#llm-content[
 You can cite the same key in several refsections. #pergamon gives each
 refsection its own identifier so each citation links to the entry in its
-own bibliography. You can use a different style in each refsection or
-omit `style` to reuse the preceding bundle.
-]
+own bibliography. Thus, if you cite an undefined key `key`, Typst will complain about
+an unresolved citation `key-ref1` or similar. Here, `ref1` is the identifier of the refsection in which the citation occurred.
 
 You may use `print-bibliography` only inside a `refsection`. If your document has only a single
 refsection, you can configure it through a document show rule, like this:
 
-#manual.example(zebraw, "section", "imports",
-```typ
+#example(```typ
+#import "lib.typ": *
+
+// begin
 #show: refsection.with(style: numeric-style())
 
 #add-bib-resource(read("bibliography.bib"))
 #cite("bender20:_climb_nlu")
 #print-bibliography()
+// end
 ```)
 
+You can use a different style in each refsection. If you omit the `style` or `format-citation` argument, `refsection` will reuse the style of the preceding refsection.
 
+#example(```typ
+#import "lib.typ": *
 
-#llm-content[
-#manual.example(zebraw, "sections", "body",
-```typ
+#add-bib-resource(read("bibliography.bib"))
+
+// begin
 #refsection(style: numeric-style())[
   #cite("bender20:_climb_nlu")
   #print-bibliography()
 ]
+#line(length: 100%)
+
 #refsection(style: authoryear-style())[
   #cite("bender20:_climb_nlu")
   #print-bibliography()
 ]
-```)
+#line(length: 100%)
+
+#refsection()[
+  #cite("bender20:_climb_nlu")
+  #print-bibliography()
 ]
+// end
+```)
+
 
 == Styling the bibliography
 
-#llm-content[
-Each bibliography entry is a paragraph. Use `set par` to style these
-paragraphs and `spacing` to set the distance between entries. For example:
+Each entry that is rendered in the bibliography is a regular Typst paragraph.
+Use `set par` to style these paragraphs.
 
-#manual.example(zebraw, "layout", "layout",
-```typ
-#set par(hanging-indent: 1em)
-#print-bibliography(spacing: 0.5em)
-```)
+#llm-content[
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+#refsection(style: numeric-style())[
+  #cite("bender20:_climb_nlu", "atlas", "maps")
+
+  // begin
+  #set par(hanging-indent: 1em, spacing: 0.5em)
+  #print-bibliography()
+  // end
+]
+```, bib: collection-bib)
+]
 
 For numbered or alphabetic entries, #pergamon reserves enough space for
 the widest label. Use `label-width` to set a fixed width and `label-sep`
 to change the gap between the label and the text.
-]
+
+
 
 == Styling individual references
 <sec:styling-individual-references>
@@ -701,22 +798,36 @@ One use of this mechanism is to highlight specific authors in a reference. For i
 highlight my name in a reference, I could use the following call:
 
 #let example-author = ```typ
-#format-reference(
-  format-fields: (
-    "author": (dffmt, value, reference, field, options, style) => {
-      let formatted-names = value.map(d => {
-        let highlighted = (d.family == "Koller")
-        let name = format-name-formatstr(d, format: "{given} {family}")
-        if highlighted { strong(name) } else { name }
-      })
+#import "lib.typ": *
 
-      concatenate-names(formatted-names, maxnames: 999)
-    }
+#add-bib-resource(read("bibliography.bib"))
+
+#let custom = (
+  // begin
+  format-reference(
+    format-fields: (
+      "author": (dffmt, value, reference, field, options, style) => {
+        let formatted-names = value.map(d => {
+          let highlighted = (d.family == "Koller")
+          let name = format-name-formatstr(d, format: "{given} {family}")
+          if highlighted { strong(name) } else { name }
+        })
+
+        concatenate-names(formatted-names, maxnames: 999)
+      }
+    )
   )
+  // end
 )
+
+#refsection(style: authoryear-style())[
+  #print-bibliography(show-all: true, format-reference: custom)
+]
 ```
 
-#manual.example(zebraw, "author", "reference", example-author)
+#llm-content[
+#example(example-author)
+]
 
 #figure(
   manual.preview[
@@ -729,7 +840,7 @@ highlight my name in a reference, I could use the following call:
 
       #print-bibliography(
         title: none,
-        format-reference: eval(example-author.text.slice(1), scope: example-scope),
+        format-reference: eval(manual.split-example(example-author.text).excerpt, scope: example-scope),
       )
     ]
   ],
@@ -744,29 +855,42 @@ Another effect that can be achieved by overriding field formatters is to change 
 presentation of the volume and number of the journal in which an article appears. Here's how
 the default presentation "VOL.NUM" can be replaced with "vol. VOL, no. NUM":
 
-#manual.example(zebraw, "volume", "article",
-```typ
-#format-reference(
-  volume-number-separator: ", ",
-  format-fields: (
-    "volume": (dffmt, value, reference, field, options, style) => {
-      if reference.entry_type == "article" {
-        [vol. #value]
-      } else {
-        dffmt(value, reference, field, options, style)
-      }
-    },
+#llm-content[
+#example(```typ
+#import "lib.typ": *
 
-    "number": (dffmt, value, reference, field, options, style) => {
-      if reference.entry_type == "article" {
-        [no. #value]
-      } else {
-        dffmt(value, reference, field, options, style)
-      }
-    },
+#add-bib-resource(read("bibliography.bib"))
+
+#let custom = (
+  // begin
+  format-reference(
+    volume-number-separator: ", ",
+    format-fields: (
+      "volume": (dffmt, value, reference, field, options, style) => {
+        if reference.entry_type == "article" {
+          [vol. #value]
+        } else {
+          dffmt(value, reference, field, options, style)
+        }
+      },
+
+      "number": (dffmt, value, reference, field, options, style) => {
+        if reference.entry_type == "article" {
+          [no. #value]
+        } else {
+          dffmt(value, reference, field, options, style)
+        }
+      },
+    )
   )
+  // end
 )
-```)
+
+#refsection(style: authoryear-style())[
+  #print-bibliography(show-all: true, format-reference: custom)
+]
+```, bib: article-bib)
+]
 
 Note that this implementation makes use of the `dffmt` argument, which receives the
 default implementation of the field formatters for volume and number, respectively, so
@@ -787,12 +911,17 @@ To this end, you can pass a sorting string in the `sorting` argument of `print-b
 You can also reverse the order in which the references are displayed with the `reversed` parameter.
 See the documentation of this argument in @sec:package-doc for details.
 
-#llm-content[
-#manual.example(zebraw, "sort", "bibliography",
-```typ
-#print-bibliography(show-all: true, sorting: "nyt")
-```)
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+#refsection(style: authoryear-style())[
+  // begin
+  #print-bibliography(show-all: true, sorting: "nyt")
+  // end
 ]
+```, bib: collection-bib)
 
 == Styling the citations
 <sec:styling-citations>
@@ -805,12 +934,23 @@ any other `link` element (referring e.g. to a website). #bibtypst therefore prov
  `if-citation` which will make this distinction for you. The following piece of code
 typesets all #bibtypst citations in blue:
 
-#manual.example(zebraw, "color", "link",
-```typ
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+  // begin
   #show link: it => if-citation(it, value => {
     set text(fill: blue)
     it
   })
+  // end
+
+#refsection(style: authoryear-style())[
+  #cite("bender20:_climb_nlu")
+
+  #print-bibliography()
+]
 ```)
 
 The `value` argument contains metadata about the citation; `value.reference` is the
@@ -818,8 +958,12 @@ reference dictionary (see @sec:reference). You can use this information to style
 For instance, in order to typeset all citations to my own papers in green and all other
 citations in blue, I could write:
 
-#manual.example(zebraw, "conditional", "links",
-```typ
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+// begin
 #show link: it => if-citation(it, value => {
   if "Koller" in family-names(value.reference.parsed.author) {
     set text(fill: green)
@@ -828,7 +972,14 @@ citations in blue, I could write:
     set text(fill: blue)
     it
 }})
- ```)
+// end
+
+#refsection(style: authoryear-style())[
+  #cite("bender20:_climb_nlu") and #cite("maps")
+
+  #print-bibliography()
+]
+```, bib: example-bib + "\n\n" + book-bib.text)
 
 
 == Showing the entire bibliography
@@ -837,13 +988,20 @@ It is sometimes convenient to display the entire bibliography, and not just thos
 references that were actually cited in the current refsection. You can instruct
 `print-bibliography` to do this using the `show-all` argument:
 
-#manual.example(zebraw, "all", "bibliography",
-```typ
-#print-bibliography(
-  format-reference: format-reference(),
-  show-all: true
-)
-```)
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+#refsection(style: authoryear-style())[
+  // begin
+  #print-bibliography(
+    format-reference: format-reference(),
+    show-all: true
+  )
+  // end
+]
+```, bib: collection-bib)
 
 To obtain finer control over the bibliography entries that are shown, you can
 use the `filter` argument. This function receives a #link(<sec:reference>)[reference dictionary] as
@@ -851,24 +1009,40 @@ its argument and returns `true` if this reference should be included in the bibl
 and `false` otherwise. For instance, the following call shows all journal articles
 and nothing else:
 
-#manual.example(zebraw, "filter", "bibliography",
-```typ
-#print-bibliography(
-  format-reference: format-reference(),
-  show-all: true,
-  filter: reference => reference.entry_type == "article"
-)
-```)
+#example(```typ
+#import "lib.typ": *
 
-#llm-content[
+#add-bib-resource(read("bibliography.bib"))
+
+#refsection(style: authoryear-style())[
+  // begin
+  #print-bibliography(
+    format-reference: format-reference(),
+    show-all: true,
+    filter: reference => reference.entry_type == "article"
+  )
+  // end
+]
+```, bib: collection-bib)
+
+
 == Shorthands and other citation labels
 <sec:shorthands>
 
 To cite a work by a fixed abbreviation in all three styles, give it a
 `shorthand` in your #bibtex file.
 
-#manual.example(zebraw, "shorthand", "bib",
-```bibtex
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+#refsection(style: numeric-style())[
+  #cite("cms")
+
+  #print-bibliography()
+]
+```, show-bib: true, bib: ```bibtex
 @manual{cms, title={The Chicago Manual of Style},
   date={2003}, shorthand={CMS}}
 ```)
@@ -891,47 +1065,79 @@ and `[Chi03]` for this manual.
 == Continuous numbering
 <sec:continuous-numbering>
 
-To number several bibliographies consecutively in a CV, put the lists
-in the same refsection. Here `eval-mode: none` keeps titles from the
-#bibtex file as plain text.
+It is sometimes useful to have separate bibliographies for
+journal articles, papers in conference proceedings, and so on. In this case, you might want to
+use the _numeric_ citation style to number all your references, and you might want to continue
+counting the papers across the different bibliographies; if you have seven journal papers, you
+want the first conference paper to be "[8]". This is a frequent issue e.g. when you write a CV.
 
-#manual.example(zebraw, "continue", "collection",
-```typ
+You can achieve this using the `resume-after` parameter of `print-bibliography`. If you pass the
+number `7` for this parameter, the first entry in the bibliography will be labeled "[8]".
+
+You can automatically continue numbering across multiple bibliographies by passing the `auto`
+argument to the `resume-after` parameter. If you use `resume-after: auto` for the first bibliography
+in a refsection, the numbering will start at 1. Each subsequent bibliography in the refsection then
+determines the last number that was used in the previous bibliography and resumes numbering after that.
+
+#example(```typ
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+// begin
 #let cv = numeric-style(reference: (eval-mode: none))
 #refsection(style: cv)[
-  #print-bibliography(show-all: true,
+  #print-bibliography(title: [Journal articles],
+    show-all: true,
     filter: r => r.entry_type == "article")
-  #print-bibliography(show-all: true, resume-after: auto,
+  #print-bibliography(title: [Conference papers],
+    show-all: true,
+    resume-after: auto,
     filter: r => r.entry_type == "inproceedings")
 ]
-```)
+// end
+```, bib: collection-bib)
 
-If the articles end at `[7]`, the first conference paper gets `[8]`.
-An entry with a shorthand such as `[CMS]` uses no number. To start
-at `[8]` regardless of the previous list, pass `resume-after: 7`.
-]
+
+Note that the use of `resume-after: auto` requires an additional iteration of the Typst layout algorithm
+to converge. It might therefore slow down compilation a little and invite layout convergence issues.
+
 
 == Highlighting references
 <sec:highlighting>
 
 #let example-highlight = ```typ
-#print-bibliography(
-  highlight: (rendered, reference) => {
-    if "highlight" in reference.fields.at("keywords", default: "") {
-      [#text(size: 8pt)[#emoji.star.box] #rendered]
-    } else { rendered }
-  },
-)
+#import "lib.typ": *
+
+#add-bib-resource(read("bibliography.bib"))
+
+#refsection(style: authoryear-style())[
+  #cite("bender20:_climb_nlu")
+
+  // begin
+  #let star = text(size: 1.25em, fill: rgb("#d48b00"))[#sym.star.filled]
+  #print-bibliography(
+    highlight: (rendered, reference) => {
+      if "highlight" in reference.fields.at("keywords", default: "") {
+        [#star #rendered]
+      } else { rendered }
+    },
+  )
+  // end
+]
 ```
 
-#llm-content[
-Pass `highlight` to `print-bibliography` to change the appearance of an
-entry, including its label. The function receives the rendered content
-and the reference dictionary. For example, to mark papers whose
+
+The function `print-bibliography` accepts a parameter `highlight`, which you
+can use to highlight individual references in the bibliography. The
+`highlight` function takes an argument `rendered`; this is a piece of content
+representing the entire rendered bibliography entry, just before it is printed.
+It also receives the corresponding reference dictionary.
+
+For example, to mark papers whose
 `keywords` contain “highlight”:
 
-#manual.example(zebraw, "highlight", "print", example-highlight)
-]
+#example(example-highlight)
 
 This will place a marker before each reference with the "highlight" keyword, and will leave
 all other references unchanged.
@@ -945,7 +1151,7 @@ all other references unchanged.
       ]
       #v(-2em)
 
-      #eval(example-highlight.text, mode: "markup", scope: example-scope + (
+      #eval(manual.split-example(example-highlight.text).excerpt, mode: "markup", scope: example-scope + (
         print-bibliography: print-bibliography.with(title: none),
       ))
     ]
@@ -956,53 +1162,6 @@ all other references unchanged.
 
 
 
-== Customizing date formatting
-
-#llm-content[
-To cite a reprint by both its original and its publication year, put the
-first date in `origdate` and the second in `date`. The following formatter
-prints both dates together. It leaves all other dates to
-`default-format-date`. Pass the same function to the citation and
-reference styles to keep the two dates in agreement.
-
-#let date-example-bib = ```bibtex
-@Misc{LynchTwinPeaks1990,
-  author       = {Lynch, David and Frost, Mark},
-  date         = {2018},
-  title        = {Twin Peaks},
-  howpublished = {DVD},
-  location     = {Warszawa},
-  organization = {Imperial CinePix},
-  origdate     = {1991},
-}
-```
-
-#manual.example(zebraw, "dates", "style", bib: date-example-bib.text,
-```typ
-#let both(date, ref, field, options) = {
-  let pub = default-format-date(date, ref, field, options)
-  let orig = ref.parsed.at("origdate", default: none)
-  if field == "date" and orig != none and pub != none {
-    default-format-date(orig, ref, "origdate", options) + "/" + pub
-  } else { pub }
-}
-
-#let style = authoryear-style(
-  citation: (format-date: both,),
-  reference: (format-date: both,),
-)
-```)
-
-With this style and the entry below, `#citet("LynchTwinPeaks1990")` gives “Lynch and Frost
-(1991/2018)”. The bibliography also shows “1991/2018”.
-
-
-#zebraw(lang: false, date-example-bib)
-
-
-
-For other date formats, see @sec:dates and the examples in @sec:date-helpers.
-]
 
 
 #show heading.where(level: 3): it => {
@@ -1068,10 +1227,13 @@ in the #biblatex documentation), but some of them are worth discussing.
 == Reference dictionaries
 <sec:reference>
 
-#llm-content[
-Each bibliography entry has a _reference dictionary_. Use `entry_key` to
-identify the work and `entry_type` to tell, for example, a book from an
-article. @fig:reference-dict shows the same paper as @sec:example.
+#pergamon internally represents each bibliography entry as a _reference dictionary_.
+The example in @fig:reference-dict represents  the same paper as @sec:example.
+The reference dictionary is obtained by parsing a #bibtex file using #link("https://typst.app/universe/package/citegeist/")[citegeist]
+and then enriching it with some extra information from within #bibtypst.
+
+The key `entry_key` uniquely identifies the work within its bibliography, and  `entry_type` specifies whether, for example, the work is a book or  an article.
+The rest of the dictionary is split into sections:
 
 - `fields` holds the text of the #bibtex fields, including any custom
   fields. For example, `reference.fields.author` is the string
@@ -1080,18 +1242,13 @@ article. @fig:reference-dict shows the same paper as @sec:example.
   `reference.parsed.author.first().family` is “Bender” and
   `reference.parsed.date.start.year` is the number 2020.
 - `derived` holds values that #pergamon computes. For instance,
-  `reference.derived.index` is the entry’s position in the sorted list,
-  counting from zero. The first entry in this example has index 0.
+  `reference.derived.index` is the entry’s position in a bibliography,
+  counting from zero. The first entry in a bibliography has index 0.
 - `style` holds the data the citation style needs to print the label.
   For example, the author-year style stores “Bender and Koller” in
   `reference.style.left_label`. A different style may use different keys.
 
-In a reference formatter, use `(pergamon-dev.printfield)(reference, "author", options)`
-to apply the user’s name format and field suppression settings.
-]
 
-
-#llm-content[
 #figure(
 zebraw(lang: false,
 ```json
@@ -1123,7 +1280,7 @@ zebraw(lang: false,
   ),
   derived: (
     index: 0,
-    labelname: (value: (/* parsed author names */), source: "author"),
+    labelname: (value: /* same as parsed.author */, source: "author"),
     labeltitle: (value: "Climbing towards NLU: On Meaning, Form, and
                         Understanding in the Age of Data", source: "title"),
     sorting: (
@@ -1142,7 +1299,7 @@ zebraw(lang: false,
 placement: top,
 caption: [Example of an augmented reference dictionary.])
 <fig:reference-dict>
-]
+
 
 == Dates
 <sec:dates>
@@ -1150,15 +1307,13 @@ caption: [Example of an augmented reference dictionary.])
 Dates can occur in a number of places in the #bibtex entry. The most important one
 is the publication date of the reference. #pergamon uses the parsed date information
 that #link("https://typst.app/universe/package/citegeist/")[citegeist] exposes from
-the Typst #link("https://github.com/typst/biblatex")[biblatex] crate, which parses #biblatex date fields almost perfectly.
+the Typst #link("https://github.com/typst/biblatex")[biblatex] crate, which parses #biblatex date fields almost perfectly. See Section 2.3.8 of the #link("https://mirrors.ctan.org/macros/latex/contrib/biblatex/doc/biblatex.pdf")[#biblatex manual] for details.
 
-#llm-content[
 Parsed dates are available in the `parsed` part of the
 #link(<sec:reference>)[reference dictionary] (see @fig:reference-dict). The
 standard keys are `date`, `eventdate`, `origdate`, and `urldate`, when the
 corresponding fields are defined. The original strings remain available under
 the same keys in `fields`.
-]
 
 A parsed date contains a `kind` field (`"at"`, `"before"`, `"after"`, or `"between"`),
 boolean `uncertain` and `approximate` markers, and `start` and/or `end` datetime
@@ -1169,17 +1324,19 @@ Date formatting in references is customized through the `format-date` argument
 of `format-reference`. The _authoryear_ citation style also offers a `format-date`
 argument; these should usually receive the same date formatting function for consistency.
 
-#llm-content[
-For a date such as `2024-03-14`, the default formatter prints
-“14 March 2024” for `date`, `eventdate`, and `origdate`, and “2024-03-14”
-for `urldate`. To change just the calendar format or just one part of a
-range, see @sec:date-helpers.
-]
+// #llm-content[
+// For a date such as `2024-03-14`, the default formatter prints
+// “14 March 2024” for `date`, `eventdate`, and `origdate`, and “2024-03-14”
+// for `urldate`. To change just the calendar format or just one part of a
+// range, see @sec:date-helpers.
+// ]
 
 == Names
 <sec:names>
 
-Names (for `author`, `editor`, `translator`, etc.) are parsed by Citegeist and represented as dictionaries in #pergamon (cf. @fig:reference-dict). A name dictionary always contains the keys `given`, `family`, `prefix` (e.g. "von"), and `suffix` (e.g. "Jr."); some of these may be the empty string. If defined in the Bibtex entry, the dictionary may also contain the keys `given-initials` and `prefix-initials`, which abbreviate the given names ("Jean Pierre Simon" to "JPS") and the prefix ("de la" to "d"), respectively.
+Names (for `author`, `editor`, `translator`, etc.) are parsed by Citegeist and represented as dictionaries in #pergamon (cf. @fig:reference-dict). See Section 3.4 of the #link("https://mirrors.ctan.org/macros/latex/contrib/biblatex/doc/biblatex.pdf")[#biblatex manual] for details on how to specify names in #bibtex.
+
+A name dictionary always contains the keys `given`, `family`, `prefix` (e.g. "von"), and `suffix` (e.g. "Jr."); some of these may be the empty string. If defined in the Bibtex entry, the dictionary may also contain the keys `given-initials` and `prefix-initials`, which abbreviate the given names ("Jean Pierre Simon" to "JPS") and the prefix ("de la" to "d"), respectively.
 
 You can control how names are typeset in the bibliography using the `name-format` parameter in `format-reference`. For instance, the name format "`{given} {prefix} {family}`" typesets Arnold van Gennep as "Arnold van Gennep"; with "`{prefix} {family}, {given}`", he will be printed as "van Gennep, Arnold". This means that `format-reference` ignores the #biblatex `useprefix` field in the bib entry -- if a prefix exists and it occurs in the `name-format`, it will be printed in the bibliography.
 
@@ -1193,7 +1350,8 @@ By default, `n` ignores prefixes, so `van Gennep` sorts under `Gennep`. Pass `us
 
 
 
-= Detailed documentation
+#manual.api[
+= API Reference
 <sec:package-doc>
 
 Let's now go through the detailed documentation of all the functions and data structures
@@ -1275,10 +1433,12 @@ your function, with the default English month names.
 #let x = tidy.parse-module(read("src/dates.typ"), scope: scope)
 #manual.reference(x, show-outline: false)
 
+]
+
 = Differences from #biblatex
 
-I call #pergamon "#biblatex _inspired_" because #biblatex is a huge library, and I will probably never
-manage to achieve full feature parity with #biblatex. Nonetheless, #pergamon covers a large part of the
+I call #pergamon "#biblatex _inspired_" because #biblatex is a huge and complex library, and #pergamon will probably never
+achieve full feature parity. Nonetheless, #pergamon covers a large part of the
 functionality and configurability of #biblatex, and the feature gap closes with each release.
 
 To get a sense of where we stand with respect to supporting #biblatex features, you can have a look
@@ -1290,12 +1450,8 @@ You can compare:
 - #link("https://github.com/alexanderkoller/pergamon/blob/main/examples/biblatex-stresstest.pdf")[biblatex-stresstest.pdf], the
   result of compiling biblatex-stresstest.typ with Typst (i.e. the bibliography as rendered by #pergamon);
 - #link("https://github.com/alexanderkoller/pergamon/blob/main/examples/stresstest-compiled-with-biblatex.pdf")[stresstest-compiled-with-biblatex.pdf],
-  the result of rendering the same bibliography with #biblatex (using #link("https://github.com/alexanderkoller/pergamon/blob/main/biblatex-playground/stresstest-compiled-with-biblatex.tex")[this tex file]).
+  the result of rendering the same bibliography with #biblatex (using #link("https://github.com/alexanderkoller/pergamon/blob/main/biblatex-playground/stresstest-compiled-with-biblatex.tex")[this LaTeX file]).
 
-#llm-content[
-Compile the example from the repository root with
-`typst compile --root . examples/biblatex-stresstest.typ`.
-]
 
 
 // #v(-1em)
@@ -1335,15 +1491,13 @@ to parse #bibtex files, and that crate requires the syntax variant.
 - #pergamon supports the `author`, `editor`, and `translator` fields, but there is currently
   no support for `editora` and similar fields (#issue(104)). Furthermore, when the same
   person has multiple roles, these are printed separately and not aggregated (#issue(103)).
-#llm-content[
-- A `manual` can have just a title. A `book` or `misc` also needs an
+- A `book` or `misc`  needs an
   author, editor, or translator, even if you supply a `shorthand`.
 - You can translate the month names by passing, for example,
   `bibstring: (march: "März")` to `format-reference`. The date
   `2024-03-14` then appears as “14 März 2024”. The default formatter
   still uses English for `before`, `after`, `ca.`, and `BCE`. For example,
   `2024~` still appears as “ca. 2024”.
-]
 - `set`, `related`, and `pageref` are not yet supported.
 
 = Changelog

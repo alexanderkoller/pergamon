@@ -34,12 +34,16 @@ try {
     const symbols = await page.locator('symbol[id]').evaluateAll(nodes => nodes.map(n => n.id))
     assert(symbols.length > 0)
     assert.equal(new Set(symbols).size, symbols.length)
-    assert.equal(await page.locator('a[href^="builder/"]').count(), 0)
+    const builder = page.locator('#top').getByRole('link', { name: 'Style builder' })
+    assert.equal(await builder.getAttribute('href'), 'builder/')
 
     const names = await page
       .locator('[data-example]')
       .evaluateAll((els) => els.map((el) => el.dataset.example))
     assert(names.length >= 16)
+    const first = names[0]
+    const author = await page.locator('[data-example]').filter({ hasText: /format-fields:[\s\S]*Koller/ }).getAttribute('data-example')
+    const example = name => page.locator(`[data-example="${name}"]`)
     assert(!requests.some((r) => r.endsWith('.wasm') || r.endsWith('editor.js')))
     const wait = async (last = null) => {
       await page.waitForFunction((old) => {
@@ -54,7 +58,7 @@ try {
       if (await page.isVisible('.playground [role=alert]')) throw Error(error)
     }
     async function openInPlace(name) {
-      const box = page.locator('#try-' + name)
+      const box = example(name)
       const before = await box.evaluate(el => {
         window.scrollBy(0, el.getBoundingClientRect().top - innerHeight * 0.55)
         return el.getBoundingClientRect().top
@@ -71,7 +75,7 @@ try {
       await gate
       await route.continue()
     })
-    const opening = openInPlace('first')
+    const opening = openInPlace(first)
     try {
       await page.waitForSelector('.report progress')
       assert(await page.isEditable('.cm-content'))
@@ -97,20 +101,20 @@ try {
     assert.deepEqual(await outputOffsets(), offsets)
     await wait(render)
     assert.deepEqual(await outputOffsets(), offsets)
-    await openInPlace('author')
+    await openInPlace(author)
     await page.click('[data-action=done]')
     assert.equal(requests.filter(r => r.endsWith('/examples.json')).length, 1)
     assert(!requests.some(r => r.endsWith('previews.json.gz')))
     for (const name of names) {
-      assert.equal(await page.textContent('#try-' + name + ' .try'), 'Try it!')
-      await page.click('#try-' + name + ' .try')
+      assert.equal(await example(name).locator('.try').textContent(), 'Try it!')
+      await example(name).locator('.try').click()
       await page.waitForSelector('.cm-content')
       assert.deepEqual(await page.locator('.tabs button').allTextContents(), [
         'main.typ',
         'bibliography.bib',
       ])
-      assert.equal(await page.getAttribute('[data-tab=main]', 'aria-pressed'), 'true')
-      assert.match(await page.textContent('.cm-content'), /#import /)
+      const bib = await page.getAttribute('[data-tab=bib]', 'aria-pressed') === 'true'
+      assert.match(await page.textContent('.cm-content'), bib ? /@manual/ : /#import /)
       assert((await page.locator('.example-line').count()) > 0, name)
       try {
         await wait()
@@ -118,14 +122,14 @@ try {
         console.error(name, e.message)
         errors.push(name)
       }
-      if (name === 'first' || name === 'author')
+      if (name === first || name === author)
         await page.screenshot({ path: 'dist/' + (path ? 'dev' : 'release') + '-' + name + '.png' })
       await page.click('[data-action=done]')
     }
     console.log(path || 'release', names.length, 'examples, failed:', errors)
     assert.deepEqual(errors, [])
     assert.equal(requests.filter((r) => r.endsWith('typst_ts_web_compiler_bg.wasm')).length, 1)
-    await page.click('#try-author .try')
+    await example(author).locator('.try').click()
     await wait()
     async function replace(text) {
       await page.locator('.cm-content').focus()
@@ -172,7 +176,7 @@ try {
     assert.match(strFromU8(zip['main.typ']), /print-doi/)
     assert.match(strFromU8(zip['bibliography.bib']), /Edited book/)
     await page.click('[data-action=done]')
-    await page.click('#try-author .try')
+    await example(author).locator('.try').click()
     await wait()
     assert.match(await page.textContent('.cm-content'), /print-doi/)
     await page.click('[data-tab=bib]')
@@ -183,9 +187,19 @@ try {
     await page.screenshot({ path: 'dist/expanded.png' })
     await page.click('[data-action=done]')
     await page.setViewportSize({ width: 390, height: 844 })
-    await openInPlace('first')
+    await openInPlace(first)
     await page.screenshot({ path: 'dist/mobile-example.png' })
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    if (path) {
+      await page.goto(new URL(path + 'api/format-reference/', base).href)
+      const fields = page.locator('[data-example]').filter({ hasText: 'additional-fields:' })
+      await fields.locator('.try').click()
+      await wait()
+      const lines = await page.locator('.example-line').allTextContents()
+      assert.equal(lines.filter(line => line.includes('additional-fields:')).length, 2)
+      assert(!lines.join('').includes('#print-bibliography'))
+      assert.doesNotMatch(await page.textContent('.cm-content'), /\/\/ (begin|end)/)
+    }
     await page.close()
   }
 } finally {

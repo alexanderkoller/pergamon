@@ -3,23 +3,19 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Style builder · Pergamon</title>
+  <link rel="stylesheet" href="$assets/site.css" />
   <link rel="stylesheet" href="$assets/builder-assets/style.css" />
   <header>
-    <div class="wrap">
+    <div>
       <a class="brand" href="../">Pergamon</a>
-      <a href="../">Manual</a><a href="../#detailed-documentation">API reference</a>
       <select id="edition" aria-label="Package edition">$editions</select>
+      <a href="../">Manual</a><a href="../#detailed-documentation">API reference</a>
     </div>
   </header>
   <main class="wrap">
     <div class="top">
-      <div>
-        <h1>Style builder</h1>
-        <p class="customize">
-          You can customize Pergamon further in Typst.
-          <a href="../#customizing-the-reference-style">See the manual</a> or <a href="../#try-author">try highlighting an author</a>.
-        </p>
-      </div>
+      <h1>Style builder</h1>
+      <p class="intro">Choose how citations and references look in your Typst document.</p>
       <div class="actions">
         <button id="share">Copy link</button>
         <a class="primary" id="download" download="my-style.typ">Download .typ ↓</a>
@@ -60,6 +56,10 @@
           <h2>Use in your document</h2>
           <p id="instructions"></p>
           <pre id="usage"></pre>
+          <p>
+            <a href="../#customizing-the-reference-style">Customize the reference style in Typst</a>
+            · <a href="../#try-author">Highlight an author</a>
+          </p>
         </div>
         <div class="sheet" id="data" hidden>
           <h2>Preview your own bibliography</h2>

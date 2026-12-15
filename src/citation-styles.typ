@@ -62,9 +62,11 @@
 /// prefix initials, then by the first character of the prefix. Prefix characters do not
 /// count towards the characters considered by `maxalphanames` and `minalphanames`.
 ///
+/// #llm-content[
 /// The function `format-citation-alphabetic` returns a dictionary with keys
 /// `format-citation`, `label-generator`, and `reference-label`. Use this dictionary
 /// as the `citation-style` component of a style bundle.
+/// ] // llm-content
 #let format-citation-alphabetic(
     /// The maximum number of authors that will be printed in a citation string.
     /// If the actual number of authors exceeds this value, the symbol specified under
@@ -258,9 +260,11 @@
 /// The _authoryear_ citation style supports a particularly rich selection of citation forms
 /// (see @fig:citation-forms).
 ///
+/// #llm-content[
 /// The function `format-citation-authoryear` returns a dictionary with keys
 /// `format-citation`, `label-generator`, and `reference-label`. Use this dictionary
 /// as the `citation-style` component of a style bundle.
+/// ] // llm-content
 #let format-citation-authoryear(
   /// Wraps text in round brackets. The argument needs to be a function
   /// that takes one argument (`str` or `content`) and returns `content`.
@@ -294,7 +298,9 @@
   /// Whether to merge consecutive citations that share the same author(s)
   /// into a single group. When enabled, `#cite("doe2023", "doe2024")`
   /// renders as "(Doe 2023, 2024)" instead of "(Doe 2023; Doe 2024)".
+  /// #llm-content[
   /// A shorthand always stands alone and interrupts merging.
+  /// ] // llm-content
   /// -> bool
   merge-citations: true,
 
@@ -306,6 +312,7 @@
   /// -> str | content
   merge-separator: ", ",
 
+  /// #llm-content[
   /// Formats the date in an author-year citation. Supply a function
   /// that takes `(date, reference, field-name, options)` and returns
   /// a string or `none`. For an undated work, `date` is `none`.
@@ -314,6 +321,7 @@
   /// The formatted date also determines whether works by the same author
   /// need suffixes such as “2020a” and “2020b”. Use the same function
   /// for the bibliography to keep the dates consistent.
+  /// ] // llm-content
   ///
   /// -> function
   format-date: default-format-date,
@@ -624,10 +632,13 @@
 }
 
 /// The _numeric_ citation style renders citations in a form like "[1]".
+/// #llm-content[
 /// Entries with a shorthand display it without consuming a number.
+/// ] // llm-content
 /// See @fig:example-output
 /// for an example.
 ///
+/// #llm-content[
 /// The function `format-citation-numeric` returns a dictionary with keys
 /// `format-citation`, `global-label-generator`, and `reference-label`. Use this dictionary
 /// as the `citation-style` component of a style bundle.
@@ -637,13 +648,17 @@
 /// the actual label. You can pass an oxifmt format string; by default it is `"{}"`, such that
 /// the index is rendered without any changes. If you want e.g. labels J01, J02, ...,
 /// replace the style’s generator with `style.global-label-generator.with(format-string: "J{:02}")`
-/// when constructing the bundle. Note that the numeric citation style still assumes that the labels of all
+/// when constructing the bundle.
+/// ] // llm-content
+/// Note that the numeric citation style still assumes that the labels of all
 /// references are different; there is no support for extradates like in the authoryear style.
 /// Thus you should probably make sure that `{}` occurs in the format string somewhere.
 #let format-citation-numeric(
+    /// #llm-content[
     /// Determines whether sequences of three or more subsequent citation indices
     /// with the same format string should be compacted into a range. If `true`, a citation [1, 2, 3, 5, 6]
     /// is instead rendered as [1--3, 5, 6].
+    /// ] // llm-content
     ///
     /// Note that the citation style does not do anything particular to sort
     /// the citation indices within the same citation. The citation [3, 2, 1]

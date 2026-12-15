@@ -4,7 +4,7 @@
 #import "/tests/helpers.typ": reference-anchors
 #set page(width: 240pt, height: 100pt, margin: 10pt)
 #set text(size: 10pt, top-edge: 8pt, bottom-edge: -2pt)
-#set par(spacing: 3pt)
+#set par(spacing: 5pt)
 #add-bib-resource("@book{a,author={Alex Smith},title={One},year=2020} @book{b,author={Bea Li},title={Two},year=2021}")
 #show link: it => [#metadata(it.dest)<citation-target>#it]
 #for (i, style) in (authoryear-style(), numeric-style(), alphabetic-style()).enumerate() {
@@ -12,7 +12,7 @@
   refsection(style: style)[
     #print-bibliography(
       title: none, show-all: true, resume-after: 8,
-      sorting: r => r.entry_key, spacing: 5pt,
+      sorting: r => r.entry_key,
     )
     #cite("b") #cite("a")
   ]

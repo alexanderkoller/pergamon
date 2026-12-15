@@ -8,11 +8,13 @@
 ).join("\n"))
 
 #refsection(style: numeric-style())[
-  #print-bibliography(
-    title: none, show-all: true, resume-after: 7,
-    spacing: 0.6em,
-    highlight: (rendered, ref) => if ref.derived.index in (7, 10) { strong(rendered) } else { rendered },
-  )
+  #[
+    #set par(spacing: 0.6em)
+    #print-bibliography(
+      title: none, show-all: true, resume-after: 7,
+      highlight: (rendered, ref) => if ref.derived.index in (7, 10) { strong(rendered) } else { rendered },
+    )
+  ]
 
   After the bibliography.
 ]

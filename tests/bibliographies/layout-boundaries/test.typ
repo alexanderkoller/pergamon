@@ -21,7 +21,7 @@
   let points = query(<probe>).map(it => it.location().position())
   let (before, first, second, after, next) = points
   assert.eq(first.y - before.y, 14pt)
-  assert.eq(second.y - first.y, 22pt)
+  assert.eq(second.y - first.y, 14pt)
   assert.eq(after.y - second.y, 14pt)
   assert.eq(after.x, before.x)
   assert.eq(next.x - after.x, 10pt)
@@ -34,10 +34,13 @@
 #set par(spacing: 12pt)
 #refsection(style: authoryear-style())[
   #block(height: 10pt, below: 6pt)[]
-  #print-bibliography(
-    title: none, show-all: true, spacing: 5pt,
-    format-reference: ref => [M#metadata(ref.derived.index)<entry>#ref.derived.index],
-  )
+  #[
+    #set par(spacing: 5pt)
+    #print-bibliography(
+      title: none, show-all: true,
+      format-reference: ref => [M#metadata(ref.derived.index)<entry>#ref.derived.index],
+    )
+  ]
   #block(height: 10pt, above: 3pt)[M#metadata(0)<following>End]
 ]
 #context {

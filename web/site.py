@@ -13,10 +13,9 @@ from runtime import build as runtime
 
 web = Path(__file__).resolve().parent
 repo = web.parent
-dist = web / "dist"
 
 
-def generate(root, out):
+def generate(root, out, *, preview=False):
     """Use the same generator for a release and the ephemeral development manual."""
     edition = out.name
     if edition != "dev":
@@ -24,23 +23,15 @@ def generate(root, out):
         if edition != version:
             raise ValueError(f"Expected Pergamon {edition}, found {version}")
     out.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        [
-            "typst",
-            "compile",
-            "--root",
-            root,
-            "--features",
-            "html",
-            "--input",
-            "edition=" + edition,
-            root / "web/content.typ",
-            out / "manual.html",
-        ],
-        check=True,
-    )
+    subprocess.run([
+        "typst", "compile", "--root", root, "--features", "html",
+        "--input", "edition=" + edition, root / "web/content.typ", out / "manual.html",
+    ], check=True)
     for tool in ("examples", "builder"):
-        subprocess.run([sys.executable, web / tool / "build.py", root, out], check=True)
+        command = [sys.executable, web / tool / "build.py", root, out]
+        if preview and tool == "examples":
+            command.append("--skip-validation")
+        subprocess.run(command, check=True)
     runtime.generate(root, out)
 
 
@@ -53,7 +44,7 @@ def freeze(version):
         shutil.copytree(snapshot, web / "versions" / version, dirs_exist_ok=True)
 
 
-def assemble(snapshot, out, versions, latest, notices):
+def assemble(snapshot, out, versions, latest, notices, dist):
     version = snapshot.name
     schema = json.loads((snapshot / "schema.json").read_text())
     if ("dev" if schema["dev"] else schema["version"]) != version:
@@ -85,9 +76,7 @@ def assemble(snapshot, out, versions, latest, notices):
     slot = '<div id="manual-content"></div>'
     if shell.count(slot) != 1:
         raise ValueError("Missing manual slot in web/index.typ")
-    (out / "index.html").write_text(
-        shell.replace(slot, (snapshot / "manual.html").read_text())
-    )
+    document = shell.replace(slot, (snapshot / "manual.html").read_text())
     for name in ("examples.json", "illustrations.json.gz"):
         shutil.copy(snapshot / name, out)
     shutil.copy(snapshot / "schema.json", builder)
@@ -107,9 +96,27 @@ def assemble(snapshot, out, versions, latest, notices):
     runtime.deploy(snapshot, out, dist / "runtime", notices)
     if version != "dev":
         shutil.copy(repo / f"docs/pergamon-{version}.pdf", out / "pergamon.pdf")
+    return document
 
 
-def build():
+def shared_assets(dist):
+    notices = runtime.shared_assets(dist / "runtime")
+    for name in ("site.css", "manual.css", "manual.js", "pergamon-altar.svg"):
+        shutil.copy(web / name, dist)
+    shutil.copytree(web / "fonts", dist / "fonts", dirs_exist_ok=True)
+    assets = dist / "builder-assets"
+    assets.mkdir(exist_ok=True)
+    for name in ("app.js", "controls.js", "style.css"):
+        shutil.copy(web / "builder" / name, assets)
+    subprocess.run([
+        web / "node_modules/.bin/esbuild", web / "examples/editor.js",
+        "--bundle", "--format=esm", "--minify", "--legal-comments=linked",
+        "--outfile=" + str(dist / "runtime/editor.js"),
+    ], check=True)
+    return notices
+
+
+def build(dist, *, preview=False, initial=True, notices=None):
     latest = (web / "release.txt").read_text().strip()
     releases = [
         p.name
@@ -121,27 +128,36 @@ def build():
     versions = sorted(
         releases, key=lambda v: tuple(map(int, v.split("."))), reverse=True
     ) + ["dev"]
-    notices = runtime.shared_assets(dist / "runtime")
-    assets = dist / "builder-assets"
-    assets.mkdir(exist_ok=True)
-    for name in ("app.js", "controls.js", "style.css"):
-        shutil.copy(web / "builder" / name, assets)
-    for version in releases:
-        snapshot = web / "versions" / version
-        assemble(snapshot, dist / version, versions, latest, notices)
-        if version == latest:
-            assemble(snapshot, dist, versions, latest, notices)
+    if notices is None:
+        notices = shared_assets(dist)
+    manuals = {}
+    if initial:
+        for version in releases:
+            snapshot = web / "versions" / version
+            manuals[version] = assemble(snapshot, dist / version, versions, latest, notices, dist)
+            if version == latest:
+                manuals[""] = assemble(snapshot, dist, versions, latest, notices, dist)
     with tempfile.TemporaryDirectory() as work:
         dev = Path(work) / "dev"
-        generate(repo, dev)
-        assemble(dev, dist / "dev", versions, latest, notices)
+        generate(repo, dev, preview=preview)
+        manuals["dev"] = assemble(dev, dist / "dev", versions, latest, notices, dist)
+    subprocess.run(
+        ["node", web / "pages.mjs", dist], input=json.dumps(manuals), text=True, check=True
+    )
+    return notices
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--freeze", metavar="VERSION")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--freeze", metavar="VERSION")
+    mode.add_argument("--watch", action="store_true")
+    parser.add_argument("--port", type=int, default=8795)
     args = parser.parse_args()
     if args.freeze:
         freeze(args.freeze)
+    elif args.watch:
+        from watch import serve
+        serve(args.port, build)
     else:
-        build()
+        build(web / "dist")

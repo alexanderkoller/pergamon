@@ -11,7 +11,8 @@
     "@myriaddreamin/typst-ts-web-compiler": "^0.7.0",
     "codemirror": "^6.0.2",
     "esbuild": "^0.28.2",
-    "fflate": "^0.8.4"
+    "fflate": "^0.8.4",
+    "linkedom": "^0.18.12"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"

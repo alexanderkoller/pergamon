@@ -7,7 +7,9 @@ import { indentWithTab } from '@codemirror/commands'
 import { strToU8, zipSync } from 'fflate'
 import { Compiler } from '../runtime/client.js'
 
-const compiler = new Compiler(new URL('packages/', location.href))
+const edition = new URL(document.querySelector('.guide-link').href)
+const packages = new URL('packages/', edition)
+const compiler = new Compiler(packages)
 const grammar = StreamLanguage.define({
   token(stream) {
     if (stream.eatSpace()) return null
@@ -24,24 +26,23 @@ const grammar = StreamLanguage.define({
 })
 // Track the passage through insertions and deletions without marking the source itself.
 const exampleLine = Decoration.line({ class: 'example-line' })
-const focusRange = StateField.define({
-  create: () => null,
-  update(range, tr) {
-    if (!range || !tr.docChanged) return range
-    const from = tr.changes.mapPos(range.from, 1)
-    const to = tr.changes.mapPos(range.to, -1)
-    return from < to ? { from, to } : null
+const focusRanges = StateField.define({
+  create: () => [],
+  update(ranges, tr) {
+    if (!tr.docChanged) return ranges
+    return ranges.map(({ from, to }) => ({
+      from: tr.changes.mapPos(from, 1),
+      to: tr.changes.mapPos(to, -1),
+    })).filter(({ from, to }) => from < to)
   },
   provide: (field) =>
     EditorView.decorations.compute([field, 'doc'], (state) => {
-      const range = state.field(field)
-      if (!range) return Decoration.none
-      const lines = []
-      const last = state.doc.lineAt(range.to).number
-      for (let n = state.doc.lineAt(range.from).number; n <= last; n++) {
-        lines.push(exampleLine.range(state.doc.line(n).from))
+      const lines = new Set()
+      for (const { from, to } of state.field(field)) {
+        const last = state.doc.lineAt(to).number
+        for (let n = state.doc.lineAt(from).number; n <= last; n++) lines.add(n)
       }
-      return Decoration.set(lines)
+      return Decoration.set(Array.from(lines, n => exampleLine.range(state.doc.line(n).from)))
     }),
 })
 const sessions = new Map()
@@ -62,14 +63,18 @@ export async function openExample(box, spec) {
   const shift = box.getBoundingClientRect().top - top
   if (shift) window.scrollBy({top: shift, behavior: 'instant'})
   const name = box.dataset.example
-  const doc = Text.of(spec.main.split('\n'))
+  const initialTab = spec.showBib ? 'bib' : 'main'
+  const doc = Text.of(spec[initialTab].split('\n'))
+  // Frozen editions used a single pair of line numbers.
+  const ranges = spec.showBib ? [[1, doc.lines]] :
+    Array.isArray(spec.focus[0]) ? spec.focus : [spec.focus]
   const original = {
     main: spec.main,
     bib: spec.bib,
-    range: { from: doc.line(spec.focus[0]).from, to: doc.line(spec.focus[1]).to },
+    ranges: ranges.map(([first, last]) => ({ from: doc.line(first).from, to: doc.line(last).to })),
   }
   let state = sessions.get(name) || { ...original }
-  let active = 'main'
+  let active = initialTab
   let revision = 0,
     timer,
     view,
@@ -118,7 +123,7 @@ export async function openExample(box, spec) {
             extensions: [
               basicSetup,
               grammar,
-              tab === 'main' ? focusRange.init(() => state.range) : [],
+              tab === initialTab ? focusRanges.init(() => state.ranges) : [],
               EditorView.lineWrapping,
               keymap.of([indentWithTab]),
               EditorView.contentAttributes.of({
@@ -127,7 +132,7 @@ export async function openExample(box, spec) {
               EditorView.updateListener.of((change) => {
                 if (!change.docChanged) return
                 state[tab] = change.state.doc.toString()
-                if (tab === 'main') state.range = change.state.field(focusRange)
+                if (tab === initialTab) state.ranges = change.state.field(focusRanges)
                 schedule(280)
               }),
             ],
@@ -196,7 +201,7 @@ export async function openExample(box, spec) {
     view.destroy()
     view = null
     states.clear()
-    edit('main')
+    edit(initialTab)
     schedule()
   }
   action('copy').onclick = async () => {
@@ -222,7 +227,7 @@ export async function openExample(box, spec) {
           if (!response.ok) throw Error(path)
           return response
         }
-        const { files: sources } = await readJSON('packages/sources.json.gz')
+        const { files: sources } = await readJSON(new URL('sources.json.gz', packages))
         for (const [path, source] of Object.entries(sources)) {
           if (!/^\/(lib\.typ$|src\/|packages\/)/.test(path)) continue
           files[path.slice(1)] =
@@ -230,7 +235,7 @@ export async function openExample(box, spec) {
               ? new Uint8Array(await (await get(new URL('.' + path, import.meta.url))).arrayBuffer())
               : strToU8(source)
         }
-        files['LICENSES.txt'] = strToU8(await (await get('builder/licenses.txt')).text())
+        files['LICENSES.txt'] = strToU8(await (await get(new URL('builder/licenses.txt', edition))).text())
       }
       download('pergamon-' + name + '.zip', zipSync(files))
     } catch (error) {

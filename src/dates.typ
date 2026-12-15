@@ -110,22 +110,37 @@
   sign + digits
 }
 
+/// #llm-content[
 /// Converts an astronomical year to a year for display. Year 0 is 1 BCE.
 ///
+/// #example(
 /// ```typ
-/// default-format-date-era(-31, "date", options)
-/// // 32 BCE
-/// ```
+/// #import "lib.typ": *
+/// #{
+///   let options = (:)
+///   // begin
+///   default-format-date-era(-31, "date", options)
+///   // 32 BCE
+///   // end
+/// }
+/// ```)
+/// ] // llm-content
 ///
 /// -> str
 #let default-format-date-era(
+  /// #llm-content[
   /// Astronomical year. Zero denotes 1 BCE.
+  /// ] // llm-content
   /// -> int
   year,
+  /// #llm-content[
   /// Name of the date field, such as `date` or `urldate`.
+  /// ] // llm-content
   /// -> str
   field-name,
+  /// #llm-content[
   /// Formatting options supplied to the date formatter.
+  /// ] // llm-content
   /// -> dictionary
   options,
 ) = {
@@ -145,27 +160,44 @@
   }
 }
 
+/// #llm-content[
 /// Formats the calendar date without the time. For example, choose `"iso"`
 /// to print the month and day as numbers with leading zeros.
 ///
+/// #example(
 /// ```typ
-/// let day = (year: 2024, month: 3, day: 14)
-/// default-format-calendar-date(day, "date", options, "iso")
-/// // 2024-03-14
-/// ```
+/// #import "lib.typ": *
+/// #{
+///   let options = (suppressed-fields: ())
+///   // begin
+///   let day = (year: 2024, month: 3, day: 14)
+///   default-format-calendar-date(day, "date", options, "iso")
+///   // 2024-03-14
+///   // end
+/// }
+/// ```)
+/// ] // llm-content
 ///
 /// -> str
 #let default-format-calendar-date(
+  /// #llm-content[
   /// Parsed date-time with a year and optional month, day, and time.
+  /// ] // llm-content
   /// -> dictionary
   datetime,
+  /// #llm-content[
   /// Name of the date field, such as `date` or `urldate`.
+  /// ] // llm-content
   /// -> str
   field-name,
+  /// #llm-content[
   /// Formatting options supplied to the date formatter.
+  /// ] // llm-content
   /// -> dictionary
   options,
+  /// #llm-content[
   /// Calendar style, one of `"long"`, `"short"`, or `"iso"`.
+  /// ] // llm-content
   /// -> str
   style,
 ) = {
@@ -233,25 +265,40 @@
   ret
 }
 
+/// #llm-content[
 /// Formats a single date. Enable `show-date-times` to include the time.
 ///
+/// #example(
 /// ```typ
-/// let meeting = (year: 2024, month: 3, day: 14,
-///   time: (hour: 9, minute: 5, second: 0))
-/// let opts = options + (show-date-times: true)
-/// default-format-datetime(meeting, "date", opts)
-/// // 14 March 2024 09:05
-/// ```
+/// #import "lib.typ": *
+/// #{
+///   let options = (suppressed-fields: (), bibstring: (march: "March", nodate: "n.d."))
+///   // begin
+///   let meeting = (year: 2024, month: 3, day: 14,
+///     time: (hour: 9, minute: 5, second: 0))
+///   let opts = options + (show-date-times: true)
+///   default-format-datetime(meeting, "date", opts)
+///   // 14 March 2024 09:05
+///   // end
+/// }
+/// ```)
+/// ] // llm-content
 ///
 /// -> str
 #let default-format-datetime(
+  /// #llm-content[
   /// Parsed date-time with a year and optional month, day, and time.
+  /// ] // llm-content
   /// -> dictionary
   datetime,
+  /// #llm-content[
   /// Name of the date field, such as `date` or `urldate`.
+  /// ] // llm-content
   /// -> str
   field-name,
+  /// #llm-content[
   /// Formatting options supplied to the date formatter.
+  /// ] // llm-content
   /// -> dictionary
   options,
 ) = {
@@ -266,28 +313,45 @@
   }
 }
 
+/// #llm-content[
 /// Joins the two dates with an en dash. Pass `none` for either endpoint
 /// to leave that end of the range open.
 ///
+/// #example(
 /// ```typ
-/// let first = (year: 1991)
-/// let last = (year: 2018)
-/// default-format-date-range(first, last, "date", options)
-/// // 1991–2018
-/// ```
+/// #import "lib.typ": *
+/// #{
+///   let options = (suppressed-fields: ())
+///   // begin
+///   let first = (year: 1991)
+///   let last = (year: 2018)
+///   default-format-date-range(first, last, "date", options)
+///   // 1991–2018
+///   // end
+/// }
+/// ```)
+/// ] // llm-content
 ///
 /// -> str
 #let default-format-date-range(
+  /// #llm-content[
   /// First date-time, or `none` for an open start.
+  /// ] // llm-content
   /// -> dictionary | none
   start,
+  /// #llm-content[
   /// Last date-time, or `none` for an open end.
+  /// ] // llm-content
   /// -> dictionary | none
   end,
+  /// #llm-content[
   /// Name of the date field, such as `date` or `urldate`.
+  /// ] // llm-content
   /// -> str
   field-name,
+  /// #llm-content[
   /// Formatting options supplied to the date formatter.
+  /// ] // llm-content
   /// -> dictionary
   options,
 ) = {
@@ -305,72 +369,123 @@
   }
 }
 
+/// #llm-content[
 /// Adds a question mark to a formatted date whose accuracy is uncertain.
 ///
+/// #example(
 /// ```typ
-/// default-format-date-uncertain("1991", "date", options)
-/// // 1991?
-/// ```
+/// #import "lib.typ": *
+/// #{
+///   let options = (:)
+///   // begin
+///   default-format-date-uncertain("1991", "date", options)
+///   // 1991?
+///   // end
+/// }
+/// ```)
+/// ] // llm-content
 ///
 /// -> str
 #let default-format-date-uncertain(
+  /// #llm-content[
   /// Date text to mark.
+  /// ] // llm-content
   /// -> str
   rendered,
+  /// #llm-content[
   /// Name of the date field, such as `date` or `urldate`.
+  /// ] // llm-content
   /// -> str
   field-name,
+  /// #llm-content[
   /// Formatting options supplied to the date formatter.
+  /// ] // llm-content
   /// -> dictionary
   options,
 ) = {
   rendered + "?"
 }
 
+/// #llm-content[
 /// Adds “ca.” to an approximate date after you have formatted it.
 ///
+/// #example(
 /// ```typ
-/// default-format-date-approximate("1991", "date", options)
-/// // ca. 1991
-/// ```
+/// #import "lib.typ": *
+/// #{
+///   let options = (:)
+///   // begin
+///   default-format-date-approximate("1991", "date", options)
+///   // ca. 1991
+///   // end
+/// }
+/// ```)
+/// ] // llm-content
 ///
 /// -> str
 #let default-format-date-approximate(
+  /// #llm-content[
   /// Date text to mark.
+  /// ] // llm-content
   /// -> str
   rendered,
+  /// #llm-content[
   /// Name of the date field, such as `date` or `urldate`.
+  /// ] // llm-content
   /// -> str
   field-name,
+  /// #llm-content[
   /// Formatting options supplied to the date formatter.
+  /// ] // llm-content
   /// -> dictionary
   options,
 ) = {
   "ca. " + rendered
 }
 
+/// #llm-content[
 /// Formats a complete parsed date, including ranges and markers for
 /// approximation and uncertainty. This example uses a work with
 /// `date={1991/2018}`.
 ///
+/// #example(
 /// ```typ
-/// let date = reference.parsed.date
-/// default-format-date(date, reference, "date", options)
-/// // 1991–2018
-/// ```
+/// #import "lib.typ": *
+/// #{
+///   let options = (suppressed-fields: ())
+///   let reference = (parsed: (date: (
+///     kind: "between", start: (year: 1991), end: (year: 2018),
+///     approximate: false, uncertain: false,
+///   )))
+///   // begin
+///   let date = reference.parsed.date
+///   default-format-date(date, reference, "date", options)
+///   // 1991–2018
+///   // end
+/// }
+/// ```)
+/// ] // llm-content
 ///
 /// -> str | none
 #let default-format-date(
+  /// #llm-content[
   /// Parsed date, or `none` when the field is absent.
+  /// ] // llm-content
   /// -> dictionary | none
   date,
+  /// #llm-content[
   /// Reference containing the field.
+  /// ] // llm-content
   /// -> dictionary
   reference,
+  /// #llm-content[
   /// Name of the date field, such as `date` or `urldate`.
+  /// ] // llm-content
   /// -> str
   field-name,
+  /// #llm-content[
   /// Formatting options supplied to the date formatter.
+  /// ] // llm-content
   /// -> dictionary
   options,
 ) = {

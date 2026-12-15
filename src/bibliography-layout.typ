@@ -12,8 +12,8 @@
   calc.max(..labelled.map(entry => measure(highlight(entry.marker, entry.ref)).width))
 }
 
-#let paragraphs(entries, highlight, spacing, label-sep, label-width) = {
-  set par(spacing: spacing, first-line-indent: 0pt)
+#let paragraphs(entries, highlight, label-sep, label-width) = {
+  set par(first-line-indent: 0pt)
   let width = label-slot(entries, label-width, highlight)
   // Freeze em lengths before a highlighter can change the font size.
   let gap = if width != none { label-sep.to-absolute() }
@@ -42,7 +42,7 @@
   })
 }
 
-#let render-bibliography(entries, title, outlined, highlight, spacing, label-sep, label-width) = {
+#let render-bibliography(entries, title, outlined, highlight, label-sep, label-width) = {
   if target() == "html" {
     if title != none {
       html.elem("h2", attrs: (class: "reference-heading"), title)
@@ -58,7 +58,7 @@
       if title == none {
         block(height: 0pt, below: 0pt, sticky: true)[]
       }
-      paragraphs(entries, highlight, spacing, label-sep, label-width)
+      paragraphs(entries, highlight, label-sep, label-width)
       // The next prose paragraph starts a fresh sequence for indentation.
       block(height: 0pt, above: 0pt)[]
     }

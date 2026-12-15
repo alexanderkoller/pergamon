@@ -13,6 +13,7 @@
   type: "font/otf",
   crossorigin: "anonymous",
 ))
+#el("link", attrs: (rel: "stylesheet", href: assets + "site.css"))
 #el("link", attrs: (rel: "stylesheet", href: assets + "manual.css"))
 #el("script", attrs: (src: assets + "manual.js", defer: ""))
 #el("header")[
@@ -29,8 +30,8 @@
         }
       ]
     ]
-    #el("a", attrs: (href: "#introduction"))[Guide]
-    #el("a", attrs: (href: "#detailed-documentation"))[API reference]
+    #el("a", attrs: (class: "guide-link", href: "./"))[Guide]
+    #el("a", attrs: (class: "api-link", href: "api/"))[API reference]
     #el("a", attrs: (href: "pergamon.pdf"))[PDF ↗]
     #el("a", attrs: (href: pkg.repository))[GitHub ↗]
   ]
@@ -45,8 +46,7 @@
       #el("small")[#if development { [Unreleased development manual] } else { [Typst package manual · v#current] }]
       #el("h1")[Pergamon]
       #el("p")[BibLaTeX-inspired bibliography management for Typst]
-      #el("a", attrs: (href: "#try-first"))[Try a live example ↓]
-      #el("a", attrs: (href: "#print-bibliography"))[Explore the API →]
+      #el("a", attrs: (href: "builder/"))[Style builder]
     ]
     #el("div", attrs: (id: "manual-content"))
   ]

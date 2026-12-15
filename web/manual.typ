@@ -54,6 +54,18 @@
   ]),
 )
 
+/// Mark the chapter that the website splits into individual API pages.
+/// The paged manual keeps the chapter in the document flow.
+/// -> content
+#let api(
+  /// The full reference chapter, including its heading.
+  body,
+) = context {
+  if target() == "html" {
+    html.elem("div", attrs: (id: "api-chapter"), body)
+  } else { body }
+}
+
 /// Render Tidy documentation for the active export target.
 /// -> content
 #let reference(doc, ..options) = context {
@@ -61,30 +73,64 @@
   tidy.show-module(doc, style: style, ..options)
 }
 
-/// Mark a manual listing as runnable. The PDF keeps the normal highlighter.
-/// The web build assembles and compiles the document for each context.
+/// Split a runnable program into editor source, visible line ranges and a listing.
+/// -> dictionary
+#let split-example(
+  /// Full source with optional standalone // begin and // end lines.
+  source,
+) = {
+  let lines = ()
+  let focus = ()
+  let start = none
+  for line in source.split("\n") {
+    if line.trim() == "// begin" {
+      assert(start == none, message: "Nested // begin in example")
+      start = lines.len() + 1
+    } else if line.trim() == "// end" {
+      assert(start != none, message: "Unexpected // end in example")
+      assert(start <= lines.len(), message: "Empty example region")
+      focus.push((start, lines.len()))
+      start = none
+    } else {
+      lines.push(line)
+    }
+  }
+  assert(start == none, message: "Missing // end in example")
+  if focus.len() == 0 { focus.push((1, lines.len())) }
+  let excerpt = focus.map(((first, last)) => {
+    let region = lines.slice(first - 1, last)
+    let content = region.filter(line => line.trim() != "")
+    assert(content.len() > 0, message: "Blank example region")
+    let indent = calc.min(..content.map(line => line.find(regex("^ *")).len()))
+    region.map(line => if line.trim() == "" { "" } else { line.slice(indent) }).join("\n")
+  }).join("\n\n")
+  (main: lines.join("\n"), focus: focus, excerpt: excerpt)
+}
+
+/// Typeset an excerpt and supply the complete program to the browser editor.
 /// -> content
 #let example(
   /// Paged listing renderer.
   highlighter,
-  /// Stable example identifier.
-  id,
-  /// Document context for the editable fragment.
-  kind,
-  /// Raw Typst or BibTeX listing.
+  /// Import path for this edition.
+  package,
+  /// Default contents of bibliography.bib.
+  default-bib,
+  /// A complete Typst program in a raw block.
   source,
-  /// Optional BibTeX string used instead of the context's sample data.
+  /// Optional replacement bibliography, as a string or raw block.
   bib: none,
+  /// Display the bibliography instead of the Typst code.
+  show-bib: false,
 ) = context {
+  let program = split-example(source.text.replace(
+    regex("(?m)^#import \"lib.typ\""), "#import " + repr(package)))
+  let data = if bib == none { default-bib } else if type(bib) == str { bib } else { bib.text }
+  let listing = if show-bib { raw(data, lang: "bibtex", block: true) } else {
+    raw(program.excerpt, lang: "typ", block: true)
+  }
   if target() == "html" {
-    let attrs = (
-      class: "example",
-      id: "try-" + id,
-      data-example: id,
-      data-kind: kind,
-      data-source: json.encode(source.text),
-    )
-    if bib != none { attrs.insert("data-bib", json.encode(bib)) }
-    html.elem("div", attrs: attrs, source)
-  } else { highlighter(source, lang: false) }
+    let spec = (main: program.main, focus: program.focus, bib: data, package: package, showBib: show-bib)
+    html.elem("div", attrs: (class: "example", data-program: json.encode(spec)), listing)
+  } else { highlighter(listing, lang: false) }
 }

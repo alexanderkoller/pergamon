@@ -1,4 +1,4 @@
-// Switch from a manual alphabetic bundle to a built-in numeric bundle.
+// Switch from separate alphabetic styles to a built-in numeric bundle.
 // First refsection should show alphabetic labels [Doe24].
 // Second refsection should show numeric labels [1].
 
@@ -22,10 +22,10 @@
 #let fcite = format-citation-alphabetic()
 #let fref = format-reference()
 
-#refsection(style: (citation-style: fcite, reference-style: fref))[
+#refsection(format-citation: fcite)[
   Article: #cite("doe2024")
 
-  #print-bibliography()
+  #print-bibliography(format-reference: fref)
 ]
 
 = Style bundle numeric

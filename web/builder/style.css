@@ -1,38 +1,26 @@
-@font-face {
-  font-family: Libertinus;
-  src: url(../fonts/LibertinusSerif-Regular.otf);
-}
-:root {
-  --ink: #1d3335;
-  --teal: #086760;
-  --rule: #d8e1db;
-  --muted: #546f6c;
-  --pale: #e4efea;
-  --rust: #a44624;
-}
-* {
-  box-sizing: border-box;
-}
-[hidden] {
-  display: none !important;
+html {
+  scrollbar-gutter: stable;
+  scroll-padding-top: var(--header-height);
 }
 body {
-  margin: 0;
-  color: var(--ink);
-  font: 15px/1.5 system-ui;
-  background: #f5f7f4;
+  --muted: #546f6c;
+  --pale: #e4efea;
+  font-size: 15px;
+  line-height: 1.5;
 }
 .wrap {
   max-width: 1220px;
   margin: auto;
   padding: 0 36px;
 }
-header {
-  background: white;
-  border-bottom: 1px solid var(--rule);
+#edition {
+  margin: 0 auto 0 -14px;
+  font-size: 13px;
+  padding: 5px 9px;
+  background: #ffffff12;
+  border-color: #ffffff47;
+  color-scheme: dark;
 }
-header .wrap,
-.top,
 .actions,
 nav,
 .row,
@@ -42,23 +30,11 @@ summary,
   align-items: center;
   gap: 12px;
 }
-header .wrap {
-  height: 70px;
-  gap: 26px;
-  font-size: 14px;
-}
-.brand {
-  font: 29px Libertinus;
-  margin-right: auto;
-}
 a,
 button {
   color: var(--teal);
   cursor: pointer;
   text-decoration: none;
-}
-header a {
-  color: var(--ink);
 }
 button {
   border: none;
@@ -72,28 +48,26 @@ button:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.top,
 .row {
   justify-content: space-between;
 }
 .top {
-  margin: 30px 0 24px;
+  padding: 20px 0 26px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--rule);
+  background: url(../pergamon-altar.svg) right center / min(29%, 250px) auto no-repeat;
 }
-.customize {
-  margin: 8px 0 0;
-  color: var(--muted);
+.intro {
+  max-width: 68%;
+  text-wrap: balance;
 }
-.customize a {
+.actions {
+  font-size: 14px;
+  white-space: nowrap;
+}
+#code a {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-h1 {
-  font: 46px/1 Libertinus;
-  margin: 0;
-}
-h2 {
-  font: 26px Libertinus;
-  margin: 0;
 }
 .primary,
 #share {
@@ -115,6 +89,7 @@ h2 {
 }
 .layout {
   display: grid;
+  min-height: calc(100dvh - var(--header-height) - 32px);
   grid-template-columns: 335px minmax(0, 1fr);
   gap: 52px;
   align-items: start;
@@ -122,13 +97,15 @@ h2 {
 aside,
 section {
   position: sticky;
-  top: 16px;
-  max-height: calc(100vh - 32px);
+  top: calc(var(--header-height) + 16px);
+  max-height: calc(100dvh - var(--header-height) - 32px);
+  scrollbar-gutter: stable;
   overflow: auto;
   scrollbar-width: thin;
 }
 aside {
   padding: 0 5px 16px;
+  overflow-anchor: none;
 }
 aside .row label,
 summary {
@@ -174,6 +151,22 @@ input[type='checkbox'] {
   margin-bottom: 18px;
   font-size: 14px;
 }
+[data-scope] h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--pale);
+  color: var(--teal);
+  font-size: 23px;
+}
+[data-scope] + [data-scope] {
+  margin-top: 20px;
+}
+[data-scope] :is(input, select, button, summary) {
+  scroll-margin-top: 52px;
+}
 details {
   border-top: 1px solid var(--rule);
 }
@@ -181,7 +174,7 @@ details[open] {
   padding-bottom: 10px;
 }
 summary {
-  padding: 15px 0;
+  padding: 12px 0;
   list-style: none;
 }
 summary::-webkit-details-marker {
@@ -190,6 +183,8 @@ summary::-webkit-details-marker {
 summary:after {
   content: '+';
   margin-left: auto;
+  width: 1em;
+  text-align: center;
   color: var(--teal);
   font: 21px/1 system-ui;
 }
@@ -209,6 +204,7 @@ summary span:empty {
 .setting {
   font-size: 14px;
   min-height: 40px;
+  overflow-wrap: anywhere;
   gap: 6px;
   margin: 3px 0;
 }
@@ -217,8 +213,11 @@ summary span:empty {
 }
 .setting button {
   font-size: 13px;
-  width: 19px;
+  flex: 0 0 24px;
   color: var(--muted);
+}
+.setting:not(.changed) .reset-setting {
+  visibility: hidden;
 }
 .setting select,
 .setting input {
@@ -241,7 +240,6 @@ summary span:empty {
 .changed label,
 .changed button {
   color: var(--teal);
-  font-weight: 600;
 }
 .help {
   background: var(--pale);
@@ -256,8 +254,9 @@ nav {
   top: 0;
   z-index: 1;
   gap: 22px;
-  background: #f5f7f4;
-  padding: 0 0 12px;
+  background: var(--paper);
+  padding: 4px 0 12px;
+  white-space: nowrap;
 }
 nav button {
   color: var(--muted);
@@ -269,6 +268,8 @@ nav [aria-pressed='true'] {
 }
 output {
   margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   font-size: 13px;
 }
@@ -333,14 +334,24 @@ footer {
   }
 }
 @media (max-width: 760px) {
+  :root {
+    --preview-height: 42dvh;
+  }
+  header div {
+    gap: 14px;
+  }
+  #edition {
+    margin: 0 0 0 auto;
+  }
   header a:not(.brand) {
     display: none;
   }
   .brand {
-    font-size: 25px;
+    font-size: 22px;
   }
   .layout {
     display: flex;
+    min-height: 0;
     flex-direction: column;
     gap: 10px;
   }
@@ -354,24 +365,36 @@ footer {
   section {
     order: -1;
     position: sticky;
-    top: 0;
-    max-height: 48dvh;
+    top: var(--header-height);
+    height: var(--preview-height);
     overflow: auto;
-    background: #f5f7f4;
+    background: var(--paper);
     z-index: 2;
     border-bottom: 1px solid var(--rule);
   }
   section:has(#paper[hidden]) {
     position: static;
-    max-height: none;
+    height: auto;
+  }
+  section:has(#paper[hidden]) nav {
+    top: var(--header-height);
+  }
+  html:has(#paper:not([hidden])) {
+    scroll-padding-top: calc(var(--header-height) + var(--preview-height));
+  }
+  [data-scope] h2 {
+    top: var(--header-height);
+  }
+  .layout:has(#paper:not([hidden])) [data-scope] h2 {
+    top: calc(var(--header-height) + var(--preview-height));
   }
   .top {
-    margin: 20px 0;
-    flex-wrap: wrap;
-    gap: 16px;
+    margin-bottom: 16px;
+    background-size: min(25%, 150px) auto;
+    background-position: right 18px;
   }
   h1 {
-    font-size: 36px;
+    font-size: clamp(32px, 8vw, 42px);
   }
   .sheet {
     padding: 3%;
@@ -389,8 +412,10 @@ footer {
   .setting {
     min-height: 44px;
   }
-  .actions {
-    font-size: 14px;
+  .intro {
+    font-size: 18px;
+    max-width: 73%;
+    margin-bottom: 16px;
   }
   #file {
     width: 100%;
@@ -403,4 +428,18 @@ aside small {
   display: block;
   color: var(--muted);
   margin: -8px 0 14px;
+}
+@media (max-width: 365px) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 2px 10px;
+    padding-bottom: 4px;
+    font-size: 14px;
+  }
+  output {
+    grid-column: 1 / -1;
+    min-height: 18px;
+    font-size: 12px;
+  }
 }

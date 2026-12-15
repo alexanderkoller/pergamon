@@ -10,7 +10,7 @@
 }
 #for style in (authoryear-style(), numeric-style(), alphabetic-style()) {
   refsection(style: style)[
-    #print-bibliography(title: none, show-all: true, spacing: 0.6em)
+    #print-bibliography(title: none, show-all: true)
   ]
 }
 #context {

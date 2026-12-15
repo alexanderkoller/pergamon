@@ -32,7 +32,10 @@ function panel(name) {
     button.setAttribute('aria-pressed', active)
     $('#' + button.dataset.panel).hidden = !active
   }
-  $('section').scrollTop = 0
+  const view = $('section')
+  view.scrollTop = 0
+  // On phones the code and BibTeX panels expand into the page, above the settings.
+  if (getComputedStyle(view).position === 'static') view.scrollIntoView({ block: 'start' })
 }
 for (const button of document.querySelectorAll('[data-panel]'))
   button.onclick = () => panel(button.dataset.panel)
@@ -64,11 +67,15 @@ function setting(c) {
   }
   const help = make('button', '?'),
     reset = make('button', '↺')
+  reset.className = 'reset-setting'
+  help.setAttribute('aria-expanded', 'false')
   help.setAttribute('aria-label', 'Help for ' + c.label)
   reset.setAttribute('aria-label', 'Reset ' + c.label)
   const note = make('div')
   note.className = 'help'
   note.hidden = true
+  note.id = c.id + '-help'
+  help.setAttribute('aria-controls', note.id)
   const doc = c.doc
     .split(/\n\s*\n/)[0]
     .replace(/\s+/g, ' ')
@@ -85,7 +92,7 @@ function setting(c) {
   }
   row.append(label, help, reset, input)
   box.append(row, note)
-  Object.assign(c, { box, input, reset, row })
+  Object.assign(c, { box, input, row })
   reset.onclick = () => {
     changes.delete(c.id)
     sync(c)
@@ -130,26 +137,66 @@ function sync(c) {
   c.input.setCustomValidity('')
 }
 
+// A collapse near the end can shorten the scroll range and move the summary
+// under the pointer. Keep just the visible space until the reader scrolls back.
+const settings = $('#groups')
+const sidebar = $('aside')
+function visibleHeight() {
+  const bottom = getComputedStyle(sidebar).overflowY === 'visible'
+    ? innerHeight
+    : sidebar.getBoundingClientRect().bottom
+  return Math.max(0, bottom - settings.getBoundingClientRect().top)
+}
+settings.addEventListener('click', (event) => {
+  if (event.target.closest('details[open] > summary, button[aria-expanded="true"]'))
+    settings.style.minHeight = visibleHeight() + 'px'
+}, true)
+function releaseSpace() {
+  if (!settings.style.minHeight) return
+  const height = visibleHeight()
+  if (height < parseFloat(settings.style.minHeight)) settings.style.minHeight = height + 'px'
+}
+sidebar.addEventListener('scroll', releaseSpace)
+window.addEventListener('scroll', releaseSpace)
+window.addEventListener('resize', () => { settings.style.minHeight = '' })
+
 function render(params) {
+  settings.style.minHeight = ''
   changes.clear()
   family.value = params.get('style')
   if (!family.value) family.value = 'authoryear'
   const sections = groups(schema, family.value)
   controls = sections.flatMap((s) => s.controls)
-  $('#groups').replaceChildren()
+  const styles = new Map()
+  settings.replaceChildren()
   for (const section of sections) {
+    const { scope } = section
+    if (!styles.has(scope)) {
+      const group = make('div')
+      group.dataset.scope = scope
+      const heading = make('h2', scope === 'citation' ? 'Citation style' : 'Reference style')
+      heading.id = scope + '-heading'
+      group.setAttribute('role', 'group')
+      group.setAttribute('aria-labelledby', heading.id)
+      group.append(heading)
+      styles.set(scope, group)
+      settings.append(group)
+    }
+    const group = styles.get(scope)
     const details = make('details'),
       title = make('summary', section.title)
     title.append(make('span'))
     details.append(title)
-    details.open = ['Citations', 'References'].includes(section.title)
+    details.open = !group.querySelector('details')
     for (const c of section.controls) {
       const value = params.get(c.id)
       if (value !== null && value !== c.initial && encode(c, value) !== undefined)
         changes.set(c.id, value)
-      details.append(setting(c))
+      const box = setting(c)
+      box.dataset.search += ' ' + scope + ' style ' + section.title.toLowerCase()
+      details.append(box)
     }
-    $('#groups').append(details)
+    group.append(details)
   }
   $('#search').value = ''
   $('#empty').hidden = true
@@ -157,14 +204,12 @@ function render(params) {
 }
 
 $('#search').oninput = (event) => {
+  settings.style.minHeight = ''
   const q = event.target.value.trim().toLowerCase()
   for (const section of document.querySelectorAll('details')) {
     const boxes = [...section.querySelectorAll('[data-search]')]
     if (q && !section.dataset.before) section.dataset.before = String(section.open)
-    for (const box of boxes)
-      box.hidden =
-        !box.dataset.search.includes(q) &&
-        !section.firstChild.firstChild.textContent.toLowerCase().includes(q)
+    for (const box of boxes) box.hidden = !box.dataset.search.includes(q)
     section.hidden = boxes.every((box) => box.hidden)
     if (q) section.open = !section.hidden
     else if (section.dataset.before) {
@@ -172,6 +217,8 @@ $('#search').oninput = (event) => {
       delete section.dataset.before
     }
   }
+  for (const group of document.querySelectorAll('[data-scope]'))
+    group.hidden = !group.querySelector('details:not([hidden])')
   $('#empty').hidden = !!$('details:not([hidden])')
 }
 family.onchange = () =>
@@ -186,7 +233,6 @@ window.onhashchange = () => render(new URLSearchParams(location.hash.slice(1)))
 
 function update(delay = 0) {
   for (const c of controls) {
-    c.reset.hidden = !changes.has(c.id)
     c.row.classList.toggle('changed', changes.has(c.id))
   }
   for (const section of document.querySelectorAll('details')) {

@@ -1,9 +1,3 @@
-@font-face {
-  font-family: Libertinus;
-  src: url(fonts/LibertinusSerif-Regular.otf);
-  /* Keep the first visible face if the preloaded font arrives late. */
-  font-display: optional;
-}
 body {
   --measure: 710px;
   --gutter: 160px;
@@ -12,29 +6,8 @@ body {
   --leading: 1.5;
   --alignment: justify;
 }
-:root {
-  --ink: #1d3335;
-  --teal: #086760;
-  --rule: #dfe5df;
-  --paper: #fff;
-  --soft: #f4f6f2;
-  --rust: #a44624;
-}
-* {
-  box-sizing: border-box;
-}
 main [id] {
   scroll-margin-top: 94px;
-}
-body {
-  margin: 0;
-  color: var(--ink);
-  background: var(--paper);
-  font:
-    16px/1.65 -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
 }
 a {
   color: var(--teal);
@@ -50,40 +23,6 @@ button {
   border: none;
   background: none;
   cursor: pointer;
-}
-header {
-  position: sticky;
-  top: 0;
-  background: #123f3e;
-  color: white;
-  z-index: 4;
-}
-header div,
-#layout {
-  max-width: 1450px;
-  margin: auto;
-  padding: 0 4vw;
-}
-header div {
-  display: flex;
-  align-items: center;
-  height: 67px;
-  gap: 26px;
-  font-size: 14px;
-}
-header a {
-  white-space: nowrap;
-  color: inherit;
-  text-decoration: none;
-}
-header a:hover {
-  text-decoration: underline;
-}
-.brand {
-  font:
-    bold 27px Georgia,
-    serif;
-  letter-spacing: -1px;
 }
 .version {
   margin-right: auto;
@@ -208,6 +147,20 @@ main {
   padding: 24px 0 120px;
   overflow-wrap: anywhere;
 }
+.llm-content {
+  margin: 20px 0 20px -14px;
+  border-left: 5px solid #c23e19;
+  padding-left: 9px;
+}
+.llm-marker {
+  margin: 0 0 20px -9px;
+  padding: 10px 14px;
+  background: #ffebdd;
+  color: #892609;
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+}
 #top {
   background: url(pergamon-altar.svg) right center/37% auto no-repeat;
   padding: 32px 0 42px;
@@ -221,35 +174,14 @@ small,
   letter-spacing: 1.6px;
   font-weight: 650;
 }
-h1,
-h2,
-h3 {
-  font-family: Georgia, serif;
-  letter-spacing: -0.03em;
-  color: #103f3c;
-  font-weight: normal;
-  line-height: 1.14;
-}
-h1 {
-  font-size: clamp(50px, 5vw, 76px);
-  margin: 7px 0;
-}
 #top p {
-  font:
-    21px/1.4 Georgia,
-    serif;
   max-width: 60%;
-  margin: 12px 0 24px;
-  color: #4b625f;
 }
 #top a {
   font-size: 14px;
   font-weight: 550;
   text-decoration: none;
-  margin-right: 14px;
   display: inline-block;
-}
-#top a:first-of-type {
   background: var(--teal);
   color: white;
   padding: 9px 16px;
@@ -271,6 +203,11 @@ h2 {
 h3 {
   font-size: 29px;
   margin: 42px 0 14px;
+}
+main > h4,
+main > h5 {
+  font-size: 24px;
+  margin: 32px 0 12px;
 }
 li {
   margin: 7px 0;
@@ -366,39 +303,201 @@ th {
   text-align: left;
   overflow-wrap: normal;
 }
-main section {
-  margin: 50px 0;
-  border-top: 2px solid #acc5ba;
+header a[aria-current="page"]:not(.version a) {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.api {
+  --ink: #10191b;
+  --teal: #004d47;
+  --rule: #aebfba;
+  --secondary: #273c3e;
+  --rust: #853616;
+  --alignment: left;
+  --size: 20px;
+}
+.api :is(nav, aside) a:not([aria-current]),
+.api nav input::placeholder,
+.api .listing > div {
+  color: var(--secondary);
+  opacity: 1;
+}
+.api :is(nav, aside) a.chapter {
+  color: var(--ink);
+}
+.api main code {
+  color: #093e38;
+}
+.api :is(nav, aside) a {
+  overflow-wrap: anywhere;
+}
+.api nav {
+  flex-direction: column;
+  overflow: hidden;
+  padding-right: 0;
+}
+.api nav input[type="search"] {
+  flex: none;
+  width: calc(100% - 18px);
+  margin-bottom: 12px;
+  box-shadow: none;
+}
+.api #chapters {
+  overflow: auto;
+  position: relative;
+  padding-right: 12px;
+  scrollbar-width: thin;
+}
+.api #chapters > div {
+  margin-top: 16px;
+}
+.api #chapters > div:not(:has(a:not([hidden]))) {
+  display: none;
+}
+@media (min-width: 821px) {
+  .api nav { display: flex; }
+}
+.api.open nav { display: flex; }
+.api-entries {
+  columns: 2 260px;
+  column-gap: 24px;
+}
+.api-entries + .api-entries { margin-top: 8px; }
+.api-entries:has(> a:only-child) { columns: 1; }
+.api main > h1 {
+  font-size: 40px;
+}
+.api main > h2, .api .llm-content h2 {
+  font-size: 28px;
+  margin: 32px 0 12px;
   padding-top: 22px;
 }
-section h4 {
-  font:
-    600 23px ui-monospace,
-    monospace;
-  color: var(--teal);
-  margin: 0;
+.api-entry {
+  display: block;
+  width: fit-content;
+  font: 15px/1.9 ui-monospace, Menlo, monospace;
+  text-decoration: none;
 }
-h5 {
-  font-size: 17px;
-  margin: 20px 0 6px;
+.api-entry:hover, .signature a:hover {
+  text-decoration: underline;
+}
+.api main section + section {
+  border-top: 2px solid #acc5ba;
+  padding-top: 30px;
+  margin-top: 42px;
+}
+.api-heading, .param-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.api-heading :is(h1, h2), .param-heading :is(h2, h3) {
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: 600 25px/1.35 ui-monospace, Menlo, monospace;
+  color: var(--teal);
+}
+.returns, .param-type, .signature, .param-default {
+  font: 15px/1.65 ui-monospace, Menlo, monospace;
+  color: var(--secondary);
+}
+.returns, .param-default {
+  margin-left: auto;
 }
 .signature {
-  padding: 16px;
-  line-height: 1.9;
+  padding: 12px 18px;
+  margin: 12px 0 18px;
+  border: 0;
+  border-radius: 6px;
+}
+.signature:has(> a:nth-child(12)) {
+  columns: 2 310px;
+  column-gap: 24px;
+}
+.signature a {
+  break-inside: avoid;
+  display: block;
+  width: fit-content;
+  padding-left: 1.5em;
+  text-indent: -1.5em;
+  text-decoration: none;
+}
+.signature span {
+  color: var(--ink);
+}
+.param-label {
+  margin: 38px 0 14px;
+  font: 650 13px system-ui;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: var(--secondary);
 }
 .parameter {
   border-top: 1px solid var(--rule);
-  padding: 16px 0 4px;
+  padding: 28px 0;
 }
-.parameter h6 {
-  display: inline-block;
-  margin: 0 16px 0 0;
-  font:
-    600 16px ui-monospace,
-    monospace;
+.param-heading :is(h2, h3) {
+  font-size: 18px;
+  scroll-margin-top: 106px;
+  letter-spacing: 0;
+}
+.param-default code {
+  font: inherit;
+  background: none;
+  padding: 0;
+}
+.param-default small {
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--secondary);
+  margin-right: 8px;
+}
+.param-default code span {
+  /* Typst embeds light syntax colours inline, including on short defaults. */
+  color: inherit !important;
+}
+.param-default.long {
+  margin-top: 16px;
+}
+.param-default.long code {
+  display: block;
+  padding: 14px;
+  margin-top: 8px;
+  background: var(--soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .parameter p {
-  margin: 9px 0;
+  margin: 12px 0;
+}
+.parameter > :last-child {
+  margin-bottom: 0;
+}
+.parameter:has(:target) {
+  border-top-color: var(--teal);
+}
+.api .listing {
+  margin: 16px 0;
+  border: 0;
+  border-radius: 6px;
+}
+.api .listing > div {
+  padding: 7px 14px;
+  color: var(--secondary);
+}
+.api .listing pre {
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.api main pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.api .zebraw-code-block {
+  max-width: 100%;
 }
 @media (min-width: 821px) {
   #layout {
@@ -422,12 +521,10 @@ h5 {
 }
 main {
   max-width: var(--measure);
-  margin: auto;
+  margin: 0 auto;
   width: 100%;
 }
-main > p,
-main > ul,
-main > ol,
+:is(main, .llm-content) > :is(p, ul, ol),
 main section p,
 main section li {
   font-family: var(--face);
@@ -464,7 +561,7 @@ main :is(p, li) code {
   header div {
     gap: 14px;
   }
-  header a[href^="#"]:not(.brand) {
+  header a[aria-current="page"]:not(.version a) {
     display: none;
   }
   .version {
@@ -493,7 +590,7 @@ main :is(p, li) code {
   }
 }
 @media (max-width: 440px) {
-  header a[href^="https"] {
+  header a[href^="https"], header a[href$=".pdf"] {
     display: none;
   }
 }
@@ -527,15 +624,7 @@ main :is(p, li) code {
   }
   #top a {
     font-size: 13px;
-    margin-right: 7px;
   }
-}
-.parameter h6 + p:has(> code:only-child) {
-  display: inline-block;
-  font-size: 14px;
-}
-.parameter h6 {
-  margin-bottom: 6px;
 }
 nav input[type="search"] {
   position: sticky;
@@ -579,8 +668,14 @@ nav input[type="search"] {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+  .api-heading :is(h1, h2) {
+    font-size: 19px;
+  }
+  .param-default {
+    margin-left: 0;
+  }
   .signature {
-    font-size: 13px;
+    font-size: 14px;
     padding: 12px;
   }
   #menu,
@@ -783,8 +878,8 @@ nav input[type="search"] {
   }
 }
 /* Avoid showing the same figure twice while the editable preview is open. */
-:is(#try-first, #try-author).editing-example + figure,
-#try-highlight.editing-example + p + figure {
+:is(.editing-example, .llm-content:has(> .editing-example)) + figure:has(> .preview-wide):not(:has(+ figure)),
+.editing-example + p + figure:has(> .preview-wide) {
   display: none;
 }
 .playground .cm-line.example-line {
