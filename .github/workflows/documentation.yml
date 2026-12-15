@@ -22,21 +22,6 @@ jobs:
         with:
           typst-version: '0.15.0'
 
-      # Pergamon currently imports @local/citegeist. Build its pinned release
-      # outside the published directory until the import moves to @preview.
-      - uses: actions/checkout@v6
-        with:
-          repository: alexanderkoller/typst-citegeist
-          ref: 73f2188b8fed69e7983f8f83a31c6a844c6fb63f # 0.4.0
-          path: citegeist
-          persist-credentials: false
-      - name: Build Citegeist
-        working-directory: citegeist
-        run: |
-          rustup target add wasm32-unknown-unknown
-          bash scripts/make-release.sh 0.4.0
-          mkdir -p "$RUNNER_TEMP/packages/local"
-          cp -R release/preview/citegeist "$RUNNER_TEMP/packages/local/"
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -48,13 +33,9 @@ jobs:
       - name: Install website dependencies
         run: npm ci --omit=dev --prefix web
       - name: Assemble released manuals and build development documentation
-        env:
-          TYPST_PACKAGE_PATH: ${{ runner.temp }}/packages
         run: ./web/build.sh
       - name: Compile generated styles for both editions
         working-directory: web/builder
-        env:
-          TYPST_PACKAGE_PATH: ${{ runner.temp }}/packages
         run: node check-options.mjs
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -1,5 +1,5 @@
 #import "@preview/oxifmt:1.0.0": strfmt
-#import "@local/citegeist:0.4.0": load-bibliography
+#import "@preview/citegeist:0.4.0": load-bibliography
 #import "bib-util.typ": collect-deduplicate, fd, expand-parent-references
 #import "bibliography-layout.typ": render-bibliography
 #import "names.typ": parse-reference-names

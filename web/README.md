@@ -1,8 +1,8 @@
 # Building the manual
 
 Run `npm ci --prefix web` first. The [style builder](builder/README.md)
-uses Node.js and Python 3.11+. Run `./web/build.sh` with Typst 0.15.0 and
-the same local Citegeist package used by Pergamon.
+uses Node.js and Python 3.11+. Run `./web/build.sh` with Typst 0.15.0.
+Typst downloads Citegeist 0.4.0 from Typst Universe on first use.
 
 - The site root serves the release named in [release.txt](release.txt).
 - Each release also has a permanent URL such as `/pergamon/0.8.0/`. Both
@@ -92,10 +92,6 @@ to **GitHub Actions**. The [Documentation workflow](../.github/workflows/documen
 builds on pushes and manual runs. Only the default branch deploys to Pages.
 The deployment job reports the published URL. To republish without a new
 commit, select **Actions → Documentation → Run workflow** on the default branch.
-
-The workflow builds Citegeist 0.4.0 from its release commit while Pergamon
-imports it from `@local`. Remove the Citegeist checkout, build step and
-`TYPST_PACKAGE_PATH` override when that import changes to `@preview`.
 
 The Libertinus Serif font comes from Typst's bundled fonts and is distributed
 under the [SIL Open Font License](fonts/OFL.txt).

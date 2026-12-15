@@ -3,7 +3,7 @@
 From the repository root, install the browser dependencies with
 `npm ci --prefix web` and run `./web/build.sh`. The manual build
 populates the Typst package cache before the builder runs. Use Python 3.11+
-and the same Typst and Citegeist setup as the manual.
+and Typst 0.15.0.
 
 Serve the built site with
 `python3 -m http.server 8794 --bind 127.0.0.1 --directory web/dist`.
