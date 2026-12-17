@@ -51,6 +51,7 @@
     tapa.manual(
       title: "Pergamon",
       introduction: introduction,
+      navbar: link(pkg.repository)[GitHub ↗],
       css: read("tapa.css"),
       content,
     )

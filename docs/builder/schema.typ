@@ -24,6 +24,8 @@
   functions: schema, dev: edition == "dev", version: edition,
   preview: read("preview.typ"), sample: read("sample.bib"),
 ))))
-#for file in ("index.html", "style.css", "controls.js", "app.js") {
+#let repository = toml("../../typst.toml").package.repository
+#asset("builder/index.html", bytes(read("index.html").replace("$repository", repository)))
+#for file in ("style.css", "controls.js", "app.js") {
   asset("builder/" + file, read(file, encoding: none))
 }
