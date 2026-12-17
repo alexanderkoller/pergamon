@@ -1,4 +1,5 @@
 LibertinusSerif-Regular.otf
+LibertinusSerif-Bold.otf
   Copyright © 2012-2024 The Libertinus Project Authors,
   with Reserved Font Name "Linux Libertine", "Biolinum", "STIX Fonts".
 

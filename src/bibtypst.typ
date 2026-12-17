@@ -46,10 +46,10 @@
 /// You can call `add-bib-resource` multiple times, and this will add
 /// the contents of multiple bib files. By default, duplicate bibliography
 /// keys are an error, even if they occur in different source files.
-/// #llm-content[
+///
 /// #pergamon trims leading and trailing whitespace from imported strings.
 /// It treats empty fields as if they were not present in the #bibtex entry.
-/// ] // llm-content
+/// This mirrors the default behavior of #biblatex.
 ///
 /// -> none
 #let add-bib-resource(
@@ -172,6 +172,17 @@
 /// entire document, not per refsection. Calls to `add-category`
 /// should come after the call to `add-bib-resource` that loaded
 /// the references to which a category is assigned.
+///
+/// To print only the two highlighted entries:
+/// ```collection-example
+/// #add-category("highlighted", "atlas", "maps")
+/// #refsection(style: authoryear-style())[
+///   #print-bibliography(
+///     show-all: true,
+///     filter: ref => has-category(ref, "highlighted"),
+///   )
+/// ]
+/// ```
 #let add-category(
   /// The category to which the keys should be assigned.
   /// -> str
@@ -302,36 +313,35 @@
 /// You need to load a bibliography with the @add-bib-resource function
 /// in a place that is earlier than the refsection in rendering order.
 ///
+/// Every refsection uses a specific citation style, which determines how
+/// citations within the refsection are rendered. You must specify either
+/// a citation style using the `format-citation` parameter or a style bundle
+/// using the `style` parameter. If both parameters are `auto` (the default),
+/// a refsection will use the citation style of the preceding refsection.
+/// If the first refsection is `auto`, citations and references appear
+/// as placeholders.
+///
 /// Each refsection is automatically assigned a unique identifier that distinguishes
 /// it from all other refsections in the document. These refsection identifiers are
 /// used to generate unique Typst labels for all references in the document, even
 /// when they represent the same Bibtex key. Users should make no assumptions about
-/// the form of these identifiers beyond their uniqueness. Note that unlike in
-/// #pergamon 0.6.0 and earlier, it is no longer possible to specify the refsection
-/// identifier explicitly.
+/// the form of these identifiers beyond their uniqueness.
 ///
 /// -> none
 #let refsection(
-  /// #llm-content[
   /// A style bundle such as `numeric-style()`. Its `reference-style`
-  /// function formats each entry. Its `citation-style` dictionary determines
+  /// function formats each entry and is used automatically by the `print-bibliography`
+  /// calls in this refsection. Its `citation-style` dictionary determines
   /// how works are cited and labelled. See @sec:style-bundles for examples
   /// and @sec:custom-styles for the functions a custom style must supply.
-  ///
-  /// If both arguments are `auto`, the preceding styles carry over.
-  /// If the first section specifies neither style, citations and references
-  /// appear as placeholders.
-  /// ] // llm-content
   ///
   /// -> dictionary | auto
   style: auto,
 
-  /// #llm-content[
-  /// A complete citation style such as `format-citation-numeric()`.
+  /// A citation style such as `format-citation-numeric()`.
   /// It supplies both citation formatting and bibliography labels.
   /// Use this instead of `style` and pass `format-reference` to each
   /// @print-bibliography call in the section.
-  /// ] // llm-content
   ///
   /// -> dictionary | auto
   format-citation: auto,
@@ -753,27 +763,22 @@
 /// -> none
 #let print-bibliography(
     /// Reference style that will be used to format the entries in this bibliography.
+    /// See @sec:custom-styles for an explanation of reference styles.
+    ///
     /// If `auto`, it will use the reference style from the surrounding refsection's
     /// style bundle. If the refsection specifies
     /// only `format-citation`, the `format-reference` argument is required.
-    // Otherwise it overrides the bundle's reference
+    /// Otherwise it overrides the bundle's reference
     /// style for this list.
-    ///
-    /// #llm-content[
-    /// The function takes a reference dictionary and
-    /// returns inline content without a label.
-    /// The zero-based `derived.index` entry in the reference dictionary includes the row offset from `resume-after`
-    /// and is assigned before reversing the display order.
-    /// ] // llm-content
     ///
     /// -> auto | function
     format-reference: auto,
 
-    /// #llm-content[
-    /// Transform a complete entry with `(rendered, reference) => content`.
-    /// With automatic label width the function is also called on the label
-    /// alone for measurement. Set a fixed width if it needs the complete body.
-    /// ] // llm-content
+    /// Highlights a reference. The argument is a function that takes
+    /// the rendered reference (of type `content`) as the first argument and the underlying
+    /// reference dictionary as the second. It returns `content` which may either be
+    /// the original rendered reference or some modified version of it. See
+    /// @sec:highlighting for usage examples.
     ///
     /// -> function
     highlight: (rendered, reference) => rendered,
@@ -796,11 +801,8 @@
     ///
     /// See @sec:dates for details on how parsed dates are exposed by Citegeist. If
     /// a field of the publication date (year, month, day) is missing, it is treated
-    /// as zero for the purposes of sorting.
-    /// #llm-content[
-    /// Both year and date sorting use
-    /// the start of a date range, so an open start counts as a missing date.
-    /// ] // llm-content
+    /// as zero for the purposes of sorting. If the date is a range, both year and date
+    /// sorting use the start of the date range, so an open start counts as a missing date.
     ///
     /// If `none` or the string `"none"` is passed as the `sorting` argument, the references
     /// are sorted in the order in which they are cited in the document.
@@ -847,16 +849,25 @@
     ///
     filter: reference => true,
 
-    /// #llm-content[
-    /// Horizontal space between a bibliography label and its body.
-    /// ] // llm-content
+    /// Horizontal space between a bibliography label and its body
+    /// (for styles in which bibliography entries have labels, e.g. _alphabetic_ and _numeric_).
+    ///
+    /// In styles that do not show labels in the bibliography (such as _authoryear_),
+    /// `label-sep` does not add any space.
+    ///
     /// -> length
     label-sep: 0.8em,
 
-    /// #llm-content[
-    /// Width reserved for labels in paged output. Use `auto` for the
-    /// widest highlighted label. Unlabelled lists reserve no space.
-    /// ] // llm-content
+    /// Width reserved for labels in paged output
+    /// (for styles in which bibliography entries have labels, e.g. _alphabetic_ and _numeric_).
+    ///
+    /// Use `auto` for the widest label. Highlighting may change the width of the labels, e.g.
+    /// when highlighted references are set in boldface. In this case, label width is measured
+    /// _after_ highlighting to ensure clean alignment.
+    ///
+    /// In styles that do not show labels in the bibliography (such as _authoryear_),
+    /// `label-width` does not add any space.
+    ///
     /// -> auto | length
     label-width: auto,
 
@@ -880,15 +891,11 @@
     ///   #bibtex field specified under `labelnamefield` is used.
     /// - Otherwise, the first field name in `labelname-fields` that is defined in the
     ///   #bibtex entry is used.
-    /// #llm-content[
     /// - If none of these fields is defined, the reference has no labelname and
     ///   the citation style may fall back to a label, title, or entry key.
     ///
     /// On success, the parsed name value and source field are stored together in
     /// `reference.derived.labelname` as `(value: ..., source: ...)`.
-    /// ] // llm-content
-    ///
-    /// #pergamon assumes that the labelname field contains a list of names.
     ///
     /// -> array
     labelname-fields: (
@@ -913,12 +920,9 @@
       "maintitle"
     ),
 
-    /// #llm-content[
     /// Continue numbering within the same refsection. By default, each
-    /// numeric bibliography starts at 1. Pass `resume-after: 7` to start at
+    /// _numeric_ bibliography starts at 1. Pass `resume-after: 7` to start at
     /// 8, or `resume-after: auto` to continue where the previous list ended.
-    /// Entries with a shorthand do not use a number. See @sec:continuous-numbering.
-    /// ] // llm-content
     ///
     /// -> int | auto
     resume-after: 0,

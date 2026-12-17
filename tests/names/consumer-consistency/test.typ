@@ -22,13 +22,12 @@
   ) {
     let ref = prepare(bibliography.get().at(key))
     let name = ref.parsed.author.first()
-    if key == "initials" { assert.eq(format-name-formatstr(name, format: "{g}"), "JPS") }
+    if key == "initials" { assert.eq(format-name(name, "author", parse-name-format("{g}")), "JPS") }
     assert.eq(family-names(ref.parsed.author), (family,))
     assert.eq((ay.label-generator)(0, ref).first().left_label, family)
     assert.eq((alpha.label-generator)(0, ref).first().label, abbreviation)
     for fmt in ("{family}, {given}", "{given} {prefix} {family} {suffix}", "({g} {family})") {
       let text = format-name(name, "author", parse-name-format(fmt))
-      assert.eq(text, format-name-formatstr(name, format: fmt))
       assert(not text.contains("  "))
       assert.eq(content-to-string(render(ref, name-format: fmt)), text.trim(".", at: end) + ". " + ref.fields.title + ".")
     }

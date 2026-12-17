@@ -178,7 +178,7 @@
         16
       ]
     ],
-    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#let custom = (\n  format-reference(\n    format-fields: (\n      \"author\": (dffmt, value, reference, field, options, style) => {\n        let formatted-names = value.map(d => {\n          let highlighted = (d.family == \"Koller\")\n          let name = format-name-formatstr(d, format: \"{given} {family}\")\n          if highlighted { strong(name) } else { name }\n        })\n\n        concatenate-names(formatted-names, maxnames: 999)\n      }\n    )\n  )\n)\n#refsection(style: authoryear-style())[\n  #print-bibliography(show-all: true, format-reference: custom)\n]",
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#let custom = (\n  format-reference(\n    format-fields: (\n      \"author\": (dffmt, value, reference, field, options, style) => {\n        let formatted-names = value.map(d => {\n          let highlighted = (d.family == \"Koller\")\n          let name = format-name(d, field, options.name-format)\n          if highlighted { strong(name) } else { name }\n        })\n\n        concatenate-names(formatted-names, maxnames: 999)\n      }\n    )\n  )\n)\n#refsection(style: authoryear-style())[\n  #print-bibliography(show-all: true, format-reference: custom)\n]",
     "preview": false
   },
   {
@@ -343,6 +343,20 @@
     "focus": [
       [
         3,
+        9
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#add-category(\"highlighted\", \"atlas\", \"maps\")\n#refsection(style: authoryear-style())[\n  #print-bibliography(\n    show-all: true,\n    filter: ref => has-category(ref, \"highlighted\"),\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        3,
         10
       ]
     ],
@@ -393,6 +407,20 @@
   },
   {
     "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        3,
+        16
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#let style = format-citation-numeric()\n#let custom = style + (\n  global-label-generator: style.global-label-generator.with(\n    format-string: \"J{:02}\"\n  ),\n)\n#refsection(format-citation: custom)[\n  #print-bibliography(\n    title: [Journal articles],\n    format-reference: format-reference(),\n    show-all: true,\n    filter: r => r.entry_type == \"article\",\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": null,
     "files": {},
     "focus": [
       [
@@ -409,22 +437,10 @@
     "focus": [
       [
         4,
-        5
+        6
       ]
     ],
-    "main": "#import \"lib.typ\": *\n#{\n  let name-parts = (given: \"Emily M.\", family: \"Bender\")\n  let name = (given: \"Emily M.\", family: \"Bender\")\n  format-name-formatstr(name, format: \"{family}, {given}\")\n}",
-    "preview": false
-  },
-  {
-    "display": null,
-    "files": {},
-    "focus": [
-      [
-        4,
-        5
-      ]
-    ],
-    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  default-format-date-era(-31, \"date\", options)\n  // 32 BCE\n}",
+    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  let start = (year: -31, month: 7)\n  default-format-date-era(start.year, \"origdate\", options)\n  // 32 BCE\n}",
     "preview": false
   },
   {
@@ -436,7 +452,7 @@
         6
       ]
     ],
-    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  let day = (year: 2024, month: 3, day: 14)\n  default-format-calendar-date(day, \"date\", options, \"iso\")\n  // 2024-03-14\n}",
+    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  let start = (year: -31, month: 7)\n  default-format-calendar-date(start, \"origdate\", options, \"iso\")\n  // -0031-07\n}",
     "preview": false
   },
   {
@@ -461,30 +477,6 @@
       ]
     ],
     "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  let first = (year: 1991)\n  let last = (year: 2018)\n  default-format-date-range(first, last, \"date\", options)\n  // 1991–2018\n}",
-    "preview": false
-  },
-  {
-    "display": null,
-    "files": {},
-    "focus": [
-      [
-        4,
-        5
-      ]
-    ],
-    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  default-format-date-uncertain(\"1991\", \"date\", options)\n  // 1991?\n}",
-    "preview": false
-  },
-  {
-    "display": null,
-    "files": {},
-    "focus": [
-      [
-        4,
-        5
-      ]
-    ],
-    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  default-format-date-approximate(\"1991\", \"date\", options)\n  // ca. 1991\n}",
     "preview": false
   },
   {

@@ -64,7 +64,7 @@
     //   "author": (dffmt, value, reference, field, options, style) => {
     //     let formatted-names = value.map(d => {
     //       let highlighted = (d.family == "Koller")
-    //       let name = format-name-formatstr(d, name-type: "author", format: options.name-format)
+    //       let name = format-name(d, "author", options.name-format)
     //       if highlighted { strong(name) } else { name }
     //     })
 
@@ -113,7 +113,7 @@
   //   "author": (dffmt, value, reference, field, options, style) => {
   //     let formatted-names = value.map(d => {
   //       let highlighted = (d.family == "Koller")
-  //       let name = format-name-formatstr(d, name-type: "author", format: options.name-format)
+  //       let name = format-name(d, "author", options.name-format)
   //       if highlighted { strong(name) } else { name }
   //     })
 

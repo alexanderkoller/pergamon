@@ -220,17 +220,12 @@ do next depends on why you used it.
 
 ### Calling `format-name` directly
 
-Pergamon now prepares a name format once and reuses it for every name in
-the bibliography. That’s why `format-name` takes a prepared format and
-the kind of name you’re printing, such as `"author"` or `"editor"`.
+In 0.9.0, pass the name field and a prepared format to `format-name`.
+Call `parse-name-format` once outside the loop that formats your names.
+If you import functions individually, add `parse-name-format` to your imports.
 
-If you already pass a format string, the quickest fix is to rename
-`format-name` to `format-name-formatstr`. If you relied on the old default,
-pass `format: "{family}, {given}"` explicitly to preserve it. If you import
-individual functions from Pergamon, remember to update the import too.
-
-Here’s how to use the new function. Both examples print “Doe, Jane” for
-an author named Jane Doe.
+Both examples print “Doe, Jane” for an author named Jane Doe. If you used
+the 0.8.0 default, use `"{family}, {given}"` explicitly as shown below.
 
 **Before (0.8.0)**
 
@@ -245,9 +240,9 @@ an author named Jane Doe.
 #let display-author(name) = format-name(name, "author", fmt)
 ```
 
-If you’re writing a function that receives the reference style’s `options`,
-you can pass `options.name-format` directly in place of `fmt`. Pergamon has
-already prepared it for you.
+In a custom field formatter, Pergamon has already prepared the format.
+Use `format-name(name, field, options.name-format)` to respect the reference
+style’s settings for the current field.
 
 If you use `family-names` to find or highlight a particular author, check
 the spelling you compare against. When `use-prefix` is true, the result

@@ -1074,13 +1074,6 @@
 /// The standard reference style. It is modeled after the standard
 /// bibliography style of #biblatex.
 ///
-/// #llm-content[
-/// Returns a function that takes a reference dictionary and produces the
-/// inline body of the entry. The sorted row index is `reference.derived.index`.
-/// The citation style supplies the label. Use `print-bibliography` to highlight
-/// the complete entry.
-/// ] // llm-content
-///
 /// -> function
 #let format-reference(
     /// If `true`, titles are rendered as hyperlinks pointing to the reference's

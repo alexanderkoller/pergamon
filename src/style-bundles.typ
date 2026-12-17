@@ -6,44 +6,39 @@
 
 /// Creates a style bundle out of a citation style
 /// and a reference style.
-/// 
+///
 /// -> dictionary
 #let build-style(
   /// A factory for citation styles, i.e. a function which
   /// when called will return a citation style.
-  /// 
+  ///
   /// Citation styles are triples of a label generator,
   /// a reference labeler, and a citation formatter, as
   /// explained in @sec:custom-styles.
-  /// #llm-content[
-  /// Supply exactly one of
-  /// `label-generator` and `global-label-generator` in the citation style.
-  /// The bundle keeps the complete dictionary under `citation-style`.
-  /// ] // llm-content
-  /// 
+  ///
   /// -> function
-  citation-factory, 
+  citation-factory,
 
   /// A factory for reference styles, i.e. a function which
   /// when called will return a reference style.
-  /// 
+  ///
   /// Reference styles are functions
   /// that typeset reference dictionaries as content,
   /// as explained in @sec:custom-styles.
-  /// 
+  ///
   /// -> function
   reference-factory,
 
   /// A dictionary of parameters which will be passed
   /// as named arguments to the `citation-factory`.
-  /// 
+  ///
   /// -> dictionary
   citation-parameters: (:),
 
   /// A dictionary of parameters which will be passed
   /// as named arguments to the `reference-factory`.
-  /// 
-  /// -> dictionary 
+  ///
+  /// -> dictionary
   reference-parameters: (:)
 ) = {
   (
@@ -55,22 +50,19 @@
 /// The _numeric_ style bundle, which combines
 /// the #api-link("format-reference")[default reference style]
 /// with the #api-link("format-citation-numeric")[numeric citation style].
-/// #llm-content[
-/// Its `global-label-generator` assigns numbers only to entries without a shorthand.
-/// ] // llm-content
-/// 
+///
 /// -> dictionary
 #let numeric-style(
   /// Dictionary whose entries will be passed as named
   /// parameters to the citation style.
-  /// 
+  ///
   /// -> dictionary
   citation: (:),
 
   /// Dictionary whose entries will be passed as named
   /// parameters to the reference style.
-  /// 
-  /// -> dictionary  
+  ///
+  /// -> dictionary
   reference: (:)
 ) = {
   build-style(
@@ -84,19 +76,19 @@
 /// The _alphabetic_ style bundle, which combines
 /// the #api-link("format-reference")[default reference style]
 /// with the #api-link("format-citation-alphabetic")[alphabetic citation style].
-/// 
+///
 /// -> dictionary
 #let alphabetic-style(
   /// Dictionary whose entries will be passed as named
   /// parameters to the citation style.
-  /// 
+  ///
   /// -> dictionary
   citation: (:),
 
   /// Dictionary whose entries will be passed as named
   /// parameters to the reference style.
-  /// 
-  /// -> dictionary  
+  ///
+  /// -> dictionary
   reference: (:)
 ) = {
   build-style(
@@ -110,19 +102,19 @@
 /// The _authoryear_ style bundle, which combines
 /// the #api-link("format-reference")[default reference style]
 /// with the #api-link("format-citation-authoryear")[authoryear citation style].
-/// 
+///
 /// -> dictionary
 #let authoryear-style(
   /// Dictionary whose entries will be passed as named
   /// parameters to the citation style.
-  /// 
+  ///
   /// -> dictionary
   citation: (:),
 
   /// Dictionary whose entries will be passed as named
   /// parameters to the reference style.
-  /// 
-  /// -> dictionary  
+  ///
+  /// -> dictionary
   reference: (:)
 ) = {
   build-style(
@@ -132,7 +124,3 @@
     reference-parameters: reference
   )
 }
-
-
-
-

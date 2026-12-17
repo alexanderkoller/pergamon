@@ -131,8 +131,8 @@
 
 /// Parses a name-format option (such as `"{given} {family}"`) for repeated use with `format-name`.
 ///
-/// #llm-content[
-/// The result is an opaque dictionary. Pass it unchanged to @format-name
+/// The result is an opaque dictionary. Its contents may change in later versions of #pergamon
+/// Pass it unchanged to @format-name
 /// for each name in the list.
 ///
 /// For example, to print the family name first:
@@ -141,7 +141,6 @@
 /// let parsed-format = parse-name-format("{family}, {given}")
 /// format-name(name-parts, "author", parsed-format)
 /// ```
-/// ] // llm-content
 ///
 /// -> dictionary
 #let parse-name-format(
@@ -239,12 +238,11 @@
   }
 }
 
-/// Formats a name using a preparsed name-format dictionary.
+/// Formats one name using the format for its field, such as `"author"` or `"editor"`.
 ///
-/// Use `parse-name-format` once to prepare the format dictionary, then
-/// reuse that dictionary across calls to this function. This avoids reparsing
-/// the format when formatting multiple names. If you have a format string and
-/// only need to format a single name, use `format-name-formatstr`.
+/// Prepare the format once with @parse-name-format and reuse it for each name.
+/// In a field formatter, Pergamon has already prepared `options.name-format`,
+/// so you can call `format-name(name, field, options.name-format)` directly.
 ///
 /// -> str
 #let format-name(
@@ -265,37 +263,4 @@
     parsed-format.at(name-type, default: parsed-format.at("*")),
     name-parts-dict
   )
-}
-
-/// #llm-content[
-/// Formats one name using the same format strings as `name-format`
-/// in @format-reference. For example, to print “Bender, Emily M.”:
-///
-/// ```name-example
-/// let name = (given: "Emily M.", family: "Bender")
-/// format-name-formatstr(name, format: "{family}, {given}")
-/// ```
-///
-/// To reuse a format for several names, see @parse-name-format and @format-name.
-/// ] // llm-content
-///
-/// -> str
-#let format-name-formatstr(
-  /// A name-part dictionary.
-  /// -> dictionary
-  name-parts-dict,
-
-  /// The name type to format, such as `"author"` or `"editor"`. When `format`
-  /// is a dictionary, this selects the corresponding entry.
-  /// -> str
-  name-type: "author",
-
-  /// A format string, or a dictionary mapping name types to format strings.
-  /// The special key `"*"` supplies a fallback. Name types with no matching
-  /// entry use the default format `{given} {prefix} {family} {suffix}`.
-  /// -> str | dictionary
-  format: name-format-default,
-) = {
-  let parsed-format = parse-name-format(format)
-  format-name(name-parts-dict, name-type, parsed-format)
 }

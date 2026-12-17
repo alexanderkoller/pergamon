@@ -1,30 +1,31 @@
 #import "/src/bibtypst.typ": add-bib-resource, bibliography, cite, preprocess-reference, print-bibliography, refsection
 #import "/src/bibstrings.typ": default-long-bibstring
 #import "/src/citation-styles.typ": format-citation-alphabetic, format-citation-authoryear
-#import "/src/names.typ": family-names, format-name, format-name-formatstr, labelalpha-name, parse-name-format
+#import "/src/names.typ": family-names, format-name, labelalpha-name, parse-name-format
 #import "/src/printfield.typ": print-name
 #import "/src/reference-styles.typ": format-reference
 
 
+#let fallback = parse-name-format((:))
 #let doe = (family: "Doe", given: "Jane")
-#assert.eq(format-name-formatstr(doe, format: "Dr. {given} {family}"), "Dr. Jane Doe")
-#assert.eq(format-name-formatstr(doe, format: "({family})"), "(Doe)")
-#assert.eq(format-name-formatstr((:), format: "({family})"), "()")
-#assert.eq(format-name-formatstr(doe, format: "({prefix} {family})"), "(Doe)")
+#assert.eq(format-name(doe, "author", parse-name-format("Dr. {given} {family}")), "Dr. Jane Doe")
+#assert.eq(format-name(doe, "author", parse-name-format("({family})")), "(Doe)")
+#assert.eq(format-name((:), "author", parse-name-format("({family})")), "()")
+#assert.eq(format-name(doe, "author", parse-name-format("({prefix} {family})")), "(Doe)")
 
 #assert.eq(
   "Arnold van Gennep",
-  format-name-formatstr((given: "Arnold", prefix: "van", family: "Gennep", suffix: "")),
+  format-name((given: "Arnold", prefix: "van", family: "Gennep", suffix: ""), "author", fallback),
 )
 
 #assert.eq(
   "Doe",
-  format-name-formatstr((given: "", prefix: "", family: "Doe", suffix: "")),
+  format-name((given: "", prefix: "", family: "Doe", suffix: ""), "author", fallback),
 )
 
 #assert.eq(
   "JPS d Rousse",
-  format-name-formatstr(
+  format-name(
     (
       given: "Jean Pierre Simon",
       prefix: "de la",
@@ -33,13 +34,14 @@
       given-initials: "JPS",
       prefix-initials: "d",
     ),
-    format: "{g} {p} {family}",
+    "author",
+    parse-name-format("{g} {p} {family}"),
   ),
 )
 
 #assert.eq(
   "Jean Pierre Simon de la Rousse",
-  format-name-formatstr(
+  format-name(
     (
       given: "Jean Pierre Simon",
       prefix: "de la",
@@ -48,7 +50,8 @@
       given-initials: "JPS",
       prefix-initials: "d",
     ),
-    format: "{given} {prefix} {family} {suffix}",
+    "author",
+    parse-name-format("{given} {prefix} {family} {suffix}"),
   ),
 )
 

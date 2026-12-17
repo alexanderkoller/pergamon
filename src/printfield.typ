@@ -48,26 +48,20 @@
   })
 }
 
-/// #llm-content[
 /// Evaluates a caller-provided title string and optionally links it to the entry.
 /// Content is passed through without evaluation.
-/// ] // llm-content
 ///
 /// -> str | content
 #let link-title(
-  /// #llm-content[
   /// The bibliography entry providing the link target.
-  /// ] // llm-content
   /// -> dictionary
   reference,
-  /// #llm-content[
+
   /// The reference style's evaluation and linking options.
-  /// ] // llm-content
   /// -> dictionary
   options,
-  /// #llm-content[
+
   /// The title to display.
-  /// ] // llm-content
   /// -> str | content
   title,
 ) = {
@@ -303,12 +297,10 @@
 
 /// Formats one field of a preprocessed reference.
 ///
-/// #llm-content[
 /// Recognized name and date fields are read from `reference.parsed`, and
 /// `extradate` is read exclusively from `reference.derived`. A raw BibTeX
 /// value of the same name remains accessible through `reference.fields`.
 /// Other fields use `reference.fields` with support for BibLaTeX aliases.
-/// ] // llm-content
 ///
 /// Returns `none` when the requested field is suppressed or its canonical value
 /// is absent.
@@ -319,9 +311,7 @@
   /// -> dictionary
   reference,
 
-  /// #llm-content[
   /// The logical BibLaTeX field name to format.
-  /// ] // llm-content
   /// -> str
   field,
 

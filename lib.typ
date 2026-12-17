@@ -3,8 +3,8 @@
 #import "src/reference-styles.typ": format-reference
 #import "src/citation-styles.typ": format-citation-authoryear, format-citation-alphabetic, format-citation-numeric
 #import "src/style-bundles.typ": alphabetic-style, authoryear-style, numeric-style
-#import "src/names.typ": family-names, format-name, format-name-formatstr, parse-name-format
-#import "src/dates.typ": default-format-date, default-format-date-range, default-format-datetime, default-format-calendar-date, default-format-date-uncertain, default-format-date-approximate, default-format-date-era
+#import "src/names.typ": family-names, format-name, parse-name-format
+#import "src/dates.typ": default-format-date, default-format-date-range, default-format-datetime, default-format-calendar-date, default-format-date-era
 #import "src/bib-util.typ": fd, ifdef, if-present, nn, concatenate-names
 #import "src/content-to-string.typ": content-to-string
 #import "src/templating.typ": commas, periods, spaces, epsilons
@@ -22,8 +22,6 @@
     default-format-date-range: default-format-date-range,
     default-format-datetime: default-format-datetime,
     default-format-calendar-date: default-format-calendar-date,
-    default-format-date-uncertain: default-format-date-uncertain,
-    default-format-date-approximate: default-format-date-approximate,
     default-format-date-era: default-format-date-era,
     authorstrg: authorstrg,
     language: language,
@@ -87,7 +85,6 @@
     ifen: ifen,
     family-names: family-names,
     format-name: format-name,
-    format-name-formatstr: format-name-formatstr,
     parse-name-format: parse-name-format
   )
 }

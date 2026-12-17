@@ -4,6 +4,12 @@
   /* Keep the first visible face if the preloaded font arrives late. */
   font-display: optional;
 }
+@font-face {
+  font-family: Libertinus;
+  src: url(fonts/LibertinusSerif-Bold.otf);
+  font-weight: 700;
+  font-display: swap;
+}
 :root {
   --code-font: ui-monospace, Menlo, monospace;
   --code-size: 0.875rem;
@@ -538,6 +544,11 @@ header a[aria-current="page"]:not(.version a) {
   margin: 12px 0 18px;
   border: 0;
   border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.signature-arg {
+  display: block;
+  padding-inline-start: 2ch;
 }
 .signature a {
   color: var(--teal);

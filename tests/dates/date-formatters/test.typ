@@ -1,9 +1,7 @@
 #import "/lib.typ": (
   default-format-date,
-  default-format-date-approximate,
   default-format-date-era,
   default-format-date-range,
-  default-format-date-uncertain,
   default-format-datetime,
 )
 #import "/src/bibstrings.typ": default-long-bibstring
@@ -174,25 +172,6 @@
   default-format-date-range(none, none, "date", options),
 )
 
-// Approximate and uncertain markers
-
-#assert.eq(
-  "ca. 2024",
-  default-format-date-approximate("2024", "date", options),
-)
-#assert.eq(
-  "2024?",
-  default-format-date-uncertain("2024", "date", options),
-)
-#assert.eq(
-  "ca. 2024?",
-  default-format-date-uncertain(
-    default-format-date-approximate("2024", "date", options),
-    "date",
-    options,
-  ),
-)
-
 // Parsed date formatting
 
 #let format-date(date, field-name: "date", custom-options: options) = {
@@ -252,6 +231,17 @@
       uncertain: true,
     ),
   ),
+)
+
+#assert.eq(
+  "ca. 1991–2018?",
+  format-date(parsed-date(
+    kind: "between",
+    start: (year: 1991),
+    end: (year: 2018),
+    approximate: true,
+    uncertain: true,
+  )),
 )
 
 // Options continue through the top-level formatter to nested date-times.

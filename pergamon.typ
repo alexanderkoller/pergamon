@@ -234,6 +234,7 @@ mostly use style bundles in practice. They are explained in @sec:style-bundles.
 
 == Specifying styles
 
+
 There are two fundamental ways in which a style can be specified in Pergamon. The first is through a style bundle, as shown in the example in @sec:example: You pass a style bundle to the refsection’s style argument; the citations within this refsection then use this bundle’s citation style, and all calls to `print-bibliography` in the refsection use the bundle’s reference style. This should be sufficient for most uses of Pergamon.
 
 Alternatively, you can specify the citation and reference styles separately:
@@ -679,7 +680,7 @@ format-reference(
     "author": (dffmt, value, reference, field, options, style) => {
       let formatted-names = value.map(d => {
         let highlighted = (d.family == "Koller")
-        let name = format-name-formatstr(d, format: "{given} {family}")
+        let name = format-name(d, field, options.name-format)
         if highlighted { strong(name) } else { name }
       })
 
@@ -1064,21 +1065,38 @@ standard keys are `date`, `eventdate`, `origdate`, and `urldate`, when the
 corresponding fields are defined. The original strings remain available under
 the same keys in `fields`.
 
-A parsed date contains a `kind` field (`"at"`, `"before"`, `"after"`, or `"between"`),
-boolean `uncertain` and `approximate` markers, and `start` and/or `end` datetime
-dictionaries. A datetime always has a `year` and may also contain `month`, `day`,
-and `time`; years may be negative.
+A *parsed date dictionary* represents a whole bibliography field. For example,
+if the entry contains `date = {1991/2018}`, then `reference.parsed.date` looks
+like this:
+
+```typ
+(
+  kind: "between",
+  start: (year: 1991),
+  end: (year: 2018),
+  approximate: false,
+  uncertain: false,
+)
+```
+
+Each of `start` and `end` is a *datetime dictionary*. It represents one
+calendar date, optionally with a time of day. It always contains a `year`
+(which can be zero or negative) and may also contain `month`, `day`, and
+`time`. If you write `let date = reference.parsed.date` in the example above,
+`date.start` is the dictionary `(year: 1991)` and `date.start.year` is the integer `1991`.
+
+The `kind` of the parsed date tells you which datetime dictionaries to use:
+
+- `"at"` stores a single date in `start`, as in @fig:reference-dict.
+- `"after"` uses `start`. For example, `2024/..` means “after 2024”.
+- `"before"` uses `end`. For example, `../2024-03` means “before March 2024”.
+- `"between"` gives the beginning of a range in `start` and its end in `end`.
+
+The boolean fields `approximate` and `uncertain` apply to the whole date or range.
 
 Date formatting in references is customized through the `format-date` argument
 of `format-reference`. The _authoryear_ citation style also offers a `format-date`
 argument; these should usually receive the same date formatting function for consistency.
-
-// #llm-content[
-// For a date such as `2024-03-14`, the default formatter prints
-// “14 March 2024” for `date`, `eventdate`, and `origdate`, and “2024-03-14”
-// for `urldate`. To change just the calendar format or just one part of a
-// range, see @sec:date-helpers.
-// ]
 
 == Names
 <sec:names>
@@ -1155,15 +1173,11 @@ in customizing or defining styles.
 #reference(read("src/bibstrings.typ"))
 
 
-#llm-content[
 == Date formatting helpers
 <sec:date-helpers>
 
-Inside your `format-date` function, use `default-format-date` to format
-a complete parsed date. If you only need one part, choose the helper
-that handles it. The examples below use the `options` argument passed to
-your function, with the default English month names.
-]
+The following functions render parsed date dictionaries and datetime dictionaries
+(@sec:dates) into strings. They might be useful in writing your own style with nonstandard date handling.
 
 #reference(read("src/dates.typ"))
 

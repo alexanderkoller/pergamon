@@ -193,50 +193,37 @@
   ret
 }
 
-/// #llm-content[
 /// Applies a function to a value unless it is `none`, in which case
 /// the result is also `none`.
-/// ] // llm-content
 /// -> any
 #let if-present(
-  /// #llm-content[
   /// The value to transform.
-  /// ] // llm-content
   /// -> any
   value,
-  /// #llm-content[
-  /// A function of one argument.
-  /// ] // llm-content
+  /// The function that should be applied.
   /// -> function
   fn,
 ) = {
   if value != none { fn(value) }
 }
 
-/// #llm-content[
 /// Applies a function to a raw field, respecting aliases and suppression.
 /// Returns `none` if the field is absent or suppressed.
-/// ] // llm-content
 /// -> any
 #let ifdef(
-  /// #llm-content[
-  /// The bibliography entry.
-  /// ] // llm-content
+  /// The reference dictionary of the bibliography entry.
   /// -> dictionary
   reference,
-  /// #llm-content[
+
   /// The field name to look up.
-  /// ] // llm-content
   /// -> str
   field,
-  /// #llm-content[
+
   /// Formatting options, including any suppressed fields.
-  /// ] // llm-content
   /// -> dictionary
   options,
-  /// #llm-content[
-  /// A function of the field value.
-  /// ] // llm-content
+
+  /// A function that will be applied to the field value.
   /// -> function
   fn,
 ) = {
