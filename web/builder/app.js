@@ -1,11 +1,14 @@
-import { Compiler } from '../runtime/client.js'
 import { groups, encode, generate } from './controls.js'
 
 const $ = (selector) => document.querySelector(selector)
 const make = (tag, text = '') => Object.assign(document.createElement(tag), { textContent: text })
 const schema = await fetch('schema.json').then((r) => r.json())
 const pkg = schema.dev ? '/lib.typ' : '@preview/pergamon:' + schema.version
-const compiler = new Compiler(new URL('../packages/', location.href))
+// Tapa adjusts this link for the root copy and each versioned edition.
+const client = $('#compiler').href
+const { Compiler } = await import(client)
+const compiler = new Compiler(new URL('../runtime/', location.href))
+$('#licenses').href = new URL('editor-licenses.txt', client)
 const family = $('#family'),
   status = $('output'),
   preview = $('#preview')
@@ -15,6 +18,12 @@ let controls,
   id = 0,
   bib = ''
 const edition = $('#edition')
+const catalog = new URL('../versions.json', client)
+const { versions } = await fetch(catalog).then(r => r.json())
+for (const name of versions) {
+  const url = new URL('../' + name + '/builder/', catalog)
+  edition.add(new Option(name === 'dev' ? 'Development' : 'v' + name, url.href, false, name === schema.version))
+}
 edition.onchange = () => {
   if (edition.value) location.href = edition.value + location.hash
 }
@@ -83,7 +92,7 @@ function setting(c) {
     .replaceAll('#bibtypst', 'Pergamon')
   note.textContent = doc + '\n\n' + c.key + (c.raw.length < 72 ? ' = ' + c.raw : '') + '\n'
   const link = make('a', 'API reference ↗')
-  link.href = '../#' + c.fn
+  link.href = '../api/' + c.fn + '/#' + c.key
   link.target = '_blank'
   note.append(link)
   help.onclick = () => {
@@ -139,50 +148,62 @@ function sync(c) {
 
 // A collapse near the end can shorten the scroll range and move the summary
 // under the pointer. Keep just the visible space until the reader scrolls back.
-const settings = $('#groups')
-const sidebar = $('aside')
-function visibleHeight() {
-  const bottom = getComputedStyle(sidebar).overflowY === 'visible'
-    ? innerHeight
-    : sidebar.getBoundingClientRect().bottom
-  return Math.max(0, bottom - settings.getBoundingClientRect().top)
+const sidebars = document.querySelectorAll('[data-scope]')
+for (const sidebar of sidebars) {
+  const settings = sidebar.querySelector('.groups')
+  function visibleHeight() {
+    const bottom = getComputedStyle(sidebar).overflowY === 'visible'
+      ? innerHeight
+      : sidebar.getBoundingClientRect().bottom
+    return Math.max(0, bottom - settings.getBoundingClientRect().top)
+  }
+  settings.addEventListener('click', (event) => {
+    if (event.target.closest('details[open] > summary, button[aria-expanded="true"]'))
+      settings.style.minHeight = visibleHeight() + 'px'
+  }, true)
+  function releaseSpace() {
+    if (!settings.style.minHeight) return
+    const height = visibleHeight()
+    if (height < parseFloat(settings.style.minHeight)) settings.style.minHeight = height + 'px'
+  }
+  sidebar.addEventListener('scroll', releaseSpace)
+  window.addEventListener('scroll', releaseSpace)
+  window.addEventListener('resize', () => { settings.style.minHeight = '' })
 }
-settings.addEventListener('click', (event) => {
-  if (event.target.closest('details[open] > summary, button[aria-expanded="true"]'))
-    settings.style.minHeight = visibleHeight() + 'px'
-}, true)
-function releaseSpace() {
-  if (!settings.style.minHeight) return
-  const height = visibleHeight()
-  if (height < parseFloat(settings.style.minHeight)) settings.style.minHeight = height + 'px'
+
+const switches = document.querySelectorAll('[data-target]')
+function selectScope(scope) {
+  $('.layout').dataset.active = scope
+  for (const button of switches)
+    button.setAttribute('aria-pressed', button.dataset.target === scope)
 }
-sidebar.addEventListener('scroll', releaseSpace)
-window.addEventListener('scroll', releaseSpace)
-window.addEventListener('resize', () => { settings.style.minHeight = '' })
+for (const button of switches) {
+  button.onclick = () => {
+    selectScope(button.dataset.target)
+    // Phone settings scroll with the page, below the pinned preview and switch.
+    const sidebar = $('#' + button.dataset.target)
+    if (getComputedStyle(sidebar).overflowY === 'visible')
+      sidebar.scrollIntoView({ block: 'nearest' })
+  }
+}
+
+function resetScroll() {
+  for (const sidebar of sidebars) {
+    sidebar.scrollTop = 0
+    sidebar.querySelector('.groups').style.minHeight = ''
+  }
+}
 
 function render(params) {
-  settings.style.minHeight = ''
   changes.clear()
   family.value = params.get('style')
   if (!family.value) family.value = 'authoryear'
   const sections = groups(schema, family.value)
   controls = sections.flatMap((s) => s.controls)
-  const styles = new Map()
-  settings.replaceChildren()
+  for (const sidebar of sidebars) sidebar.querySelector('.groups').replaceChildren()
   for (const section of sections) {
     const { scope } = section
-    if (!styles.has(scope)) {
-      const group = make('div')
-      group.dataset.scope = scope
-      const heading = make('h2', scope === 'citation' ? 'Citation style' : 'Reference style')
-      heading.id = scope + '-heading'
-      group.setAttribute('role', 'group')
-      group.setAttribute('aria-labelledby', heading.id)
-      group.append(heading)
-      styles.set(scope, group)
-      settings.append(group)
-    }
-    const group = styles.get(scope)
+    const group = $('#' + scope + ' .groups')
     const details = make('details'),
       title = make('summary', section.title)
     title.append(make('span'))
@@ -199,13 +220,13 @@ function render(params) {
     group.append(details)
   }
   $('#search').value = ''
-  $('#empty').hidden = true
+  filterSettings('')
   update()
 }
 
-$('#search').oninput = (event) => {
-  settings.style.minHeight = ''
-  const q = event.target.value.trim().toLowerCase()
+$('#search').oninput = (event) => filterSettings(event.target.value.trim().toLowerCase())
+function filterSettings(q) {
+  resetScroll()
   for (const section of document.querySelectorAll('details')) {
     const boxes = [...section.querySelectorAll('[data-search]')]
     if (q && !section.dataset.before) section.dataset.before = String(section.open)
@@ -217,9 +238,12 @@ $('#search').oninput = (event) => {
       delete section.dataset.before
     }
   }
-  for (const group of document.querySelectorAll('[data-scope]'))
-    group.hidden = !group.querySelector('details:not([hidden])')
-  $('#empty').hidden = !!$('details:not([hidden])')
+  for (const sidebar of sidebars)
+    sidebar.querySelector('p').hidden = !!sidebar.querySelector('details:not([hidden])')
+  const active = $('#' + $('.layout').dataset.active)
+  const firstMatch = $('details:not([hidden])')
+  if (firstMatch && !active.querySelector('details:not([hidden])'))
+    selectScope(firstMatch.closest('aside').dataset.scope)
 }
 family.onchange = () =>
   render(
@@ -255,9 +279,11 @@ function update(delay = 0) {
   timer = setTimeout(() => {
     // The virtual file system mounts this exact edition at /lib.typ.
     compiler
-      .compile('/web/builder/preview.typ', {
-        '/web/builder/my-style.typ': generate(family.value, controls, changes, '/lib.typ', !!bib),
-        '/web/builder/custom.bib': bib,
+      .compile('/preview.typ', {
+        '/preview.typ': schema.preview,
+        '/sample.bib': schema.sample,
+        '/my-style.typ': generate(family.value, controls, changes, '/lib.typ', !!bib),
+        '/custom.bib': bib,
       }, status)
       .then((data) => {
         if (!data.cancelled && revision === id) showPreview({ ...data, id: revision })
@@ -310,11 +336,12 @@ $('#apply').onclick = () => {
 async function copy(button, text) {
   try {
     await navigator.clipboard.writeText(text)
-    const label = button.textContent
+    const caption = button.querySelector('span') || button
+    const label = caption.textContent
     button.disabled = true
-    button.textContent = 'Copied ✓'
+    caption.textContent = 'Copied ✓'
     setTimeout(() => {
-      button.textContent = label
+      caption.textContent = label
       button.disabled = false
     }, 1400)
   } catch {

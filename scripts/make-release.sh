@@ -32,11 +32,8 @@ cp typst.toml $RELEASE_DIR
 
 
 if [[ "$2" == "--update-docs" ]]; then
-    typst compile pergamon.typ
+    tapa build --release "$VERSION"
     typst compile example.typ
-    mkdir -p "$DOCS_DIR"
-    cp pergamon.pdf "$DOCS_DIR/pergamon-$VERSION.pdf"
-    cp pergamon.pdf "$DOCS_DIR/pergamon-latest.pdf"
 
     # Update occurrences of version in the README, but only if requested
     echo "Updating README to version $VERSION."
@@ -77,15 +74,7 @@ EOF
 
 echo "Package is ready for release in $RELEASE_DIR."
 if [[ "$2" == "--update-docs" ]]; then
-    python3 -B web/site.py --freeze "$VERSION"
-    printf '%s\n' "$VERSION" > web/release.txt
-
-    # Print a pasteable command. Only the new PDF needs to bypass .gitignore.
-    files=(typst.toml README.md example.typ example.pdf pergamon.pdf
-           "$DOCS_DIR/pergamon-latest.pdf" web/release.txt
-           "web/versions/$VERSION/"{manual.html,illustrations.json.gz,examples.json,schema.json,sources.json.gz})
     echo "After reviewing the release, run"
-    printf 'git add --'
-    printf ' %q' "${files[@]}"
-    printf '\ngit add -f -- %q\n' "$DOCS_DIR/pergamon-$VERSION.pdf"
+    echo "git add -- typst.toml README.md example.typ example.pdf"
+    echo "git add -f -A -- web/"
 fi

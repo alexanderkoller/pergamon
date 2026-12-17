@@ -1,0 +1,49 @@
+{
+  "latest": null,
+  "pages": {
+    "dev": [
+      "api/add-bib-resource/index.html",
+      "api/add-category/index.html",
+      "api/alphabetic-style/index.html",
+      "api/authoryear-style/index.html",
+      "api/build-style/index.html",
+      "api/cite/index.html",
+      "api/citeg/index.html",
+      "api/citen/index.html",
+      "api/citename/index.html",
+      "api/citep/index.html",
+      "api/citet/index.html",
+      "api/citeyear/index.html",
+      "api/concatenate-names/index.html",
+      "api/default-format-calendar-date/index.html",
+      "api/default-format-date-approximate/index.html",
+      "api/default-format-date-era/index.html",
+      "api/default-format-date-range/index.html",
+      "api/default-format-date-uncertain/index.html",
+      "api/default-format-date/index.html",
+      "api/default-format-datetime/index.html",
+      "api/default-long-bibstring/index.html",
+      "api/default-short-bibstring/index.html",
+      "api/family-names/index.html",
+      "api/format-citation-alphabetic/index.html",
+      "api/format-citation-authoryear/index.html",
+      "api/format-citation-numeric/index.html",
+      "api/format-name-formatstr/index.html",
+      "api/format-name/index.html",
+      "api/format-reference/index.html",
+      "api/has-category/index.html",
+      "api/if-citation/index.html",
+      "api/if-present/index.html",
+      "api/ifdef/index.html",
+      "api/index.html",
+      "api/nn/index.html",
+      "api/numeric-style/index.html",
+      "api/parse-name-format/index.html",
+      "api/print-bibliography/index.html",
+      "api/refsection/index.html"
+    ]
+  },
+  "versions": [
+    "dev"
+  ]
+}

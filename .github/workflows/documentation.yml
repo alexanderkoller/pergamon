@@ -1,50 +1,17 @@
 name: Documentation
 
 on:
+  push:
+    branches: [main]
+    paths: ['web/**']
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-# Supersede stale builds on the same ref without interrupting an active deployment.
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    concurrency:
-      group: documentation-build-${{ github.ref }}
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: typst-community/setup-typst@v5
-        with:
-          typst-version: '0.15.0'
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - name: Install website dependencies
-        run: npm ci --omit=dev --prefix web
-      - name: Assemble released manuals and build development documentation
-        run: ./web/build.sh
-      - name: Compile generated styles for both editions
-        working-directory: web/builder
-        run: node check-options.mjs
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: web/dist
-
   deploy:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-    needs: build
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -54,6 +21,13 @@ jobs:
       group: github-pages
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

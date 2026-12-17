@@ -1,0 +1,561 @@
+{
+  "functions": {
+    "format-citation-alphabetic": {
+      "maxalphanames": {
+        "description": "The maximum number of authors that will be printed in a citation string.\n If the actual number of authors exceeds this value, the symbol specified under\n `labelalphaothers` below will be appended to indicate that the author\n list was truncated.",
+        "default": "3",
+        "types": [
+          "int"
+        ]
+      },
+      "minalphanames": {
+        "description": "The number of author initials to keep when author lists are truncated\n because their length exceeded `maxalphanames`. With minalphanames = 2,\n you get \"[AB+26]\"; with minalphanames = 3, you get \"[ABC+26]\".",
+        "default": "none",
+        "types": [
+          "int",
+          "none"
+        ]
+      },
+      "labelalpha": {
+        "description": "The maximum number of characters that will be printed for single-authored papers.",
+        "default": "3",
+        "types": [
+          "int"
+        ]
+      },
+      "labelalphaothers": {
+        "description": "The \"et al\" character that is appended if the number of authors exceeds the\n value of the `maxalphanames` parameter.",
+        "default": "\"+\"",
+        "types": [
+          "str"
+        ]
+      },
+      "citation-separator": {
+        "description": "The string that separates the author and year in the `p` citation form.",
+        "default": "\", \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "format-brackets": {
+        "description": "Wraps text in square brackets. The argument needs to be a function\n that takes one argument (`str` or `content`) and returns `content`.",
+        "default": "nn(it => [[#it]])",
+        "types": [
+          "function"
+        ]
+      },
+      "missing-citation": {
+        "description": "Controls how citations to undefined bibliography keys are handled.\n The value `\"error\"` aborts with an error; the value `\"placeholder\"`\n renders `missing-citation-placeholder`.",
+        "default": "\"placeholder\"",
+        "types": [
+          "str"
+        ]
+      },
+      "missing-citation-placeholder": {
+        "description": "Renders a placeholder for an undefined citation key when\n `missing-citation` is `\"placeholder\"`.",
+        "default": "key => [*?#key?*]",
+        "types": [
+          "function"
+        ]
+      }
+    },
+    "format-citation-authoryear": {
+      "format-parens": {
+        "description": "Wraps text in round brackets. The argument needs to be a function\n that takes one argument (`str` or `content`) and returns `content`.",
+        "default": "nn(it => [(#it)])",
+        "types": [
+          "function"
+        ]
+      },
+      "format-brackets": {
+        "description": "Wraps text in square brackets. The argument needs to be a function\n that takes one argument (`str` or `content`) and returns `content`.",
+        "default": "nn(it => [[#it]])",
+        "types": [
+          "function"
+        ]
+      },
+      "author-year-separator": {
+        "description": "The string that separates the author and year in the `p` citation form.",
+        "default": "\" \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "citation-separator": {
+        "description": "Separator symbol to connect the citations for the different keys.",
+        "default": "\"; \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "merge-citations": {
+        "description": "Whether to merge consecutive citations that share the same author(s)\n into a single group. When enabled, `#cite(\"doe2023\", \"doe2024\")`\n renders as \"(Doe 2023, 2024)\" instead of \"(Doe 2023; Doe 2024)\".\n A shorthand always stands alone and interrupts merging.",
+        "default": "true",
+        "types": [
+          "bool"
+        ]
+      },
+      "merge-separator": {
+        "description": "Separator symbol to connect years within a merged citation group.\n When multiple consecutive citations share the same author(s),\n they are merged into a single group (e.g. \"Author (2023, 2024)\").\n This separator is placed between the years within such a group.\n Only used when `merge-citations` is `true`.",
+        "default": "\", \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "format-date": {
+        "description": "Formats the date in an author-year citation. Supply a function\n that takes `(date, reference, field-name, options)` and returns\n a string or `none`. For an undated work, `date` is `none`.\n If the function returns `none`, the style uses `options.bibstring.nodate`.",
+        "default": "default-format-date",
+        "types": [
+          "function"
+        ]
+      },
+      "prefix-separator": {
+        "description": "The string that separates the prefix from the citation.",
+        "default": "\" \"",
+        "types": [
+          "str"
+        ]
+      },
+      "suffix-separator": {
+        "description": "The string that separates the suffix from the citation.",
+        "default": "\", \"",
+        "types": [
+          "str"
+        ]
+      },
+      "list-middle-delim": {
+        "description": "When typesetting lists (e.g. author names), #bibtypst will use this\n delimiter to combine list items before the last one.",
+        "default": "\", \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "list-end-delim-two": {
+        "description": "When typesetting lists (e.g. author names), #bibtypst will use this\n delimiter to combine the items of lists of length two.",
+        "default": "\" and \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "list-end-delim-many": {
+        "description": "When typesetting lists (e.g. author names), #bibtypst will use this\n delimiter in lists of length three of more to combine the final\n item in the list with the rest.",
+        "default": "\", and \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "bibstring": {
+        "description": "Overrides entries in the bibstring table. The bibstring table is a dictionary\n that maps language-independent\n IDs of bibliographic constants (e.g. \"in\") to\n their language-dependent surface forms (such as \"In: \" or \"edited by\").\n The ID-form pairs you specify in the `bibstring` argument will overwrite\n the default entries.",
+        "default": "(:)",
+        "types": [
+          "dictionary"
+        ]
+      },
+      "bibstring-style": {
+        "description": "Selects whether the long or short versions of the bibstrings should be used\n by default. This controls the rendering of \"et al.\" and \"n.d.\".\n Acceptable values are \"long\" and \"short\". See the documentation\n of @default-long-bibstring for details.",
+        "default": "\"short\"",
+        "types": [
+          "str"
+        ]
+      },
+      "maxnames": {
+        "description": "Maximum number of names that are displayed in name lists (author, editor, etc.).\n If the actual number of names exceeds `maxnames`, only the first `maxnames`\n names are shown and `bibstring.andothers` (\"et al.\") is appended.",
+        "default": "2",
+        "types": [
+          "int"
+        ]
+      },
+      "minnames": {
+        "description": "Minimum number of names that are displayed in name lists (author, editor, etc.).\n This can be used in conjunction with `maxnames` to create name lists like\n \"Jones, Smith et al.\" (minnames = 2, maxnames = 2).",
+        "default": "1",
+        "types": [
+          "int"
+        ]
+      },
+      "missing-citation": {
+        "description": "Controls how citations to undefined bibliography keys are handled.\n The value `\"error\"` aborts with an error; the value `\"placeholder\"`\n renders `missing-citation-placeholder`.",
+        "default": "\"placeholder\"",
+        "types": [
+          "str"
+        ]
+      },
+      "missing-citation-placeholder": {
+        "description": "Renders a placeholder for an undefined citation key when\n `missing-citation` is `\"placeholder\"`.",
+        "default": "key => [*?#key?*]",
+        "types": [
+          "function"
+        ]
+      }
+    },
+    "format-citation-numeric": {
+      "compact": {
+        "description": "Determines whether sequences of three or more subsequent citation indices\n with the same format string should be compacted into a range. If `true`, a citation [1, 2, 3, 5, 6]\n is instead rendered as [1--3, 5, 6].",
+        "default": "false",
+        "types": [
+          "bool"
+        ]
+      },
+      "citation-separator": {
+        "description": "The string that separates the different citations when `cite`\n is called with multiple references (e.g. [1, 3, 15]).",
+        "default": "\", \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "compact-separator": {
+        "description": "The string that separates the two ends of a range, if\n the `compact` parameter is set to `true`.",
+        "default": "[--]",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "format-brackets": {
+        "description": "Wraps text in square brackets. The argument needs to be a function\n that takes one argument (`str` or `content`) and returns `content`.",
+        "default": "nn(it => [[#it]])",
+        "types": [
+          "function"
+        ]
+      },
+      "missing-citation": {
+        "description": "Controls how citations to undefined bibliography keys are handled.\n The value `\"error\"` aborts with an error; the value `\"placeholder\"`\n renders `missing-citation-placeholder`.",
+        "default": "\"placeholder\"",
+        "types": [
+          "str"
+        ]
+      },
+      "missing-citation-placeholder": {
+        "description": "Renders a placeholder for an undefined citation key when\n `missing-citation` is `\"placeholder\"`.",
+        "default": "key => [*?#key?*]",
+        "types": [
+          "function"
+        ]
+      }
+    },
+    "format-reference": {
+      "link-titles": {
+        "description": "If `true`, titles are rendered as hyperlinks pointing to the reference's\n DOI or URL. When both are defined, the DOI takes precedence.",
+        "default": "true",
+        "types": [
+          "bool"
+        ]
+      },
+      "print-identifiers": {
+        "description": "Array of reference identifiers that should be printed at the end of\n the bibliography entry. The array contains a list of strings; possible\n values are `\"doi\"`, `\"url\"`, and `\"eprint\"`. For each bib entry, these\n values are considered in the order in which they appear in the array,\n and the first value that is defined as a key in the bib entry is printed.",
+        "default": "()",
+        "types": [
+          "array"
+        ]
+      },
+      "print-url": {
+        "description": "If `true`, prints the reference's URL at the end of the bibliography entry.",
+        "default": "false",
+        "types": [
+          "bool"
+        ]
+      },
+      "print-doi": {
+        "description": "If `true`, prints the reference's DOI at the end of the bibliograph entry.",
+        "default": "false",
+        "types": [
+          "bool"
+        ]
+      },
+      "print-eprint": {
+        "description": "If `true`, prints the reference's eprint information at the end of the\n bibliography entry. This could be a reference to arXiv or JSTOR.",
+        "default": "true",
+        "types": [
+          "bool"
+        ]
+      },
+      "use-author": {
+        "description": "If `true`, prints the reference's author if it is defined.",
+        "default": "true",
+        "types": [
+          "bool"
+        ]
+      },
+      "use-translator": {
+        "description": "If `true`, prints the reference's translator if it is defined.",
+        "default": "true",
+        "types": [
+          "bool"
+        ]
+      },
+      "use-editor": {
+        "description": "If `true`, prints the reference's editor if it is defined.",
+        "default": "true",
+        "types": [
+          "bool"
+        ]
+      },
+      "print-date-after-authors": {
+        "description": "If `true`, #bibtypst will print the date right after the authors, e.g.\n 'Smith (2020). \"A cool paper\".' If `false`, #bibtypst will follow the\n normal behavior of #biblatex and place the date towards the end of the\n reference.",
+        "default": "false",
+        "types": [
+          "bool"
+        ]
+      },
+      "eval-mode": {
+        "description": "When #bibtypst renders a reference, the title is processed by Typst's\n #link(\"https://typst.app/docs/reference/foundations/eval/\")[eval] function.\n The `eval-mode` argument you specify here is passed as the `mode` argument\n to `eval`.",
+        "default": "\"markup\"",
+        "types": [
+          "str",
+          "none"
+        ]
+      },
+      "eval-scope": {
+        "description": "The `scope` argument that is passed to the `eval` call (see `eval-mode`).\n This allows you to call Typst functions from within the #bibtex entries.",
+        "default": "(:)",
+        "types": [
+          "dictionary"
+        ]
+      },
+      "list-middle-delim": {
+        "description": "When typesetting lists (e.g. author names), #bibtypst will use this\n delimiter to combine list items before the last one.",
+        "default": "\", \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "list-end-delim-two": {
+        "description": "When typesetting lists (e.g. author names), #bibtypst will use this\n delimiter to combine the items of lists of length two.",
+        "default": "\" and \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "list-end-delim-many": {
+        "description": "When typesetting lists (e.g. author names), #bibtypst will use this\n delimiter in lists of length three of more to combine the final\n item in the list with the rest.",
+        "default": "\", and \"",
+        "types": [
+          "str",
+          "content"
+        ]
+      },
+      "author-type-delim": {
+        "description": "String that is used to combine the name of an author with the author\n type, e.g. \"Smith, editor\".",
+        "default": "\",\"",
+        "types": [
+          "str"
+        ]
+      },
+      "subtitlepunct": {
+        "description": "String that is used to combine a title with a subtitle.",
+        "default": "\".\"",
+        "types": [
+          "str"
+        ]
+      },
+      "format-journaltitle": {
+        "description": "Renders the title and subtitle of a journal as content.\n The default argument typesets it in italics.",
+        "default": "it => emph(it)",
+        "types": [
+          "function"
+        ]
+      },
+      "format-title": {
+        "description": "Formats the entry's title as content. The `title` argument is the already-composed\n and possible hyperlinked title and subtitle. The purpose of the `format-title`\n function is to decorate the title as appropriate for the entry type, e.g. by\n adding quotes or italics. The BibLaTeX equivalent is `printtext[title]`.",
+        "default": "(reference, title, options) => {\n      let bib-type = reference.entry_type\n\n      if bib-type in (\"article\", \"inbook\", \"incollection\", \"inproceedings\", \"patent\", \"thesis\", \"unpublished\") {\n        options.at(\"format-quotes\")(title)\n      } else if bib-type in (\"suppbook\", \"suppcollection\", \"suppperiodical\", \"misc\") {\n        title\n      } else {\n        emph(title)\n      }\n    }",
+        "types": [
+          "function"
+        ]
+      },
+      "format-issuetitle": {
+        "description": "Renders the title of a special issue as content. The default argument\n typesets it in italics.",
+        "default": "it => emph(it)",
+        "types": [
+          "function"
+        ]
+      },
+      "format-maintitle": {
+        "description": "Renders the main title of a multi-volume work as content. The default argument\n typesets it in italics.",
+        "default": "it => emph(it)",
+        "types": [
+          "function"
+        ]
+      },
+      "format-booktitle": {
+        "description": "Renders the title of a book as content. The default argument\n typesets it in italics.",
+        "default": "it => emph(it)",
+        "types": [
+          "function"
+        ]
+      },
+      "format-fields": {
+        "description": "Overrides the way individual fields in the reference are rendered.\n The argument is a dictionary that maps the names of fields in a #bibtex\n entry to _extended field formatters_, i.e. functions that compute\n Typst content and take the following positional parameters:\n - `dffmt`: the _default_ field formatter, which is applied if no\n   more specific field formatter is specified through `format-fields`.\n - `value`: the value of the field in the #bibtex entry.\n - `reference`: the reference dictionary, cf. @sec:reference.\n - `field`: the name of the field.\n - `options`: a dictionary containing all the options that were passed\n   to `format-reference` as arguments.\n - `style`: an optional style specification for the field.",
+        "default": "(:)",
+        "types": [
+          "dictionary"
+        ]
+      },
+      "format-functions": {
+        "description": "Overrides the way that the complex formatting in the reference style\n is handled.",
+        "default": "(:)",
+        "types": [
+          "dictionary"
+        ]
+      },
+      "format-parens": {
+        "description": "Wraps text in round brackets. The argument needs to be a function\n that takes one argument (`str` or `content`) and returns `content`.",
+        "default": "nn(it => [(#it)])",
+        "types": [
+          "function"
+        ]
+      },
+      "format-brackets": {
+        "description": "Wraps text in square brackets. The argument needs to be a function\n that takes one argument (`str` or `content`) and returns `content`.",
+        "default": "nn(it => [[#it]])",
+        "types": [
+          "function"
+        ]
+      },
+      "format-quotes": {
+        "description": "Wraps text in double quotes. The argument needs to be a function\n that takes one argument (`str` or `content`) and returns `content`.",
+        "default": "nn(it => [\"#it\"])",
+        "types": [
+          "function"
+        ]
+      },
+      "format-date": {
+        "description": "Formats publication dates from a parsed date representation\n (cf. @sec:dates).\n The function receives `(date, reference, field-name, options)`, where\n `date` is the parsed date dictionary and `field-name` is `\"date\"`,\n `\"eventdate\"`, `\"origdate\"`, or `\"urldate\"`.",
+        "default": "default-format-date",
+        "types": [
+          "function"
+        ]
+      },
+      "show-date-times": {
+        "description": "Specifies whether the time of day should be included in rendered\n datetimes. This affects dates such as `2024-03-14T12:30+02:00`;\n the \"12:30\" time part is only shown if `show-date-times` is `true`.",
+        "default": "false",
+        "types": [
+          "bool"
+        ]
+      },
+      "show-date-seconds": {
+        "description": "Specifies whether seconds should be included in rendered datetimes.\n See also `show-date-times`.",
+        "default": "false",
+        "types": [
+          "bool"
+        ]
+      },
+      "show-date-timezones": {
+        "description": "Specifies whether timezone information should be included in\n rendered datetimes. See also `show-date-times`.",
+        "default": "false",
+        "types": [
+          "bool"
+        ]
+      },
+      "name-format": {
+        "description": "The format in which names (of authors, editors, etc.) are printed.\n This is an arbitrary string which may contain placeholders such as\n `{given}`, `{prefix}`, `{family}`, `{suffix}`, `{given-initials}`, and\n `{prefix-initials}`; these will be replaced by the person's actual name\n parts. You can use `{g}`, `{p}`, `{f}`, and `{s}` for initials.",
+        "default": "\"{given} {prefix} {family} {suffix}\"",
+        "types": [
+          "str",
+          "dictionary"
+        ]
+      },
+      "volume-number-separator": {
+        "description": "Separator symbol for \"volume\" and \"number\" fields, e.g. in `@article`s.",
+        "default": "\".\"",
+        "types": [
+          "str"
+        ]
+      },
+      "bibeidpunct": {
+        "description": "Separator symbol that connects the EID (Scopus Electronic Identifier)\n from other journal information.",
+        "default": "\",\"",
+        "types": [
+          "str"
+        ]
+      },
+      "bibpagespunct": {
+        "description": "Separator symbol that connects the \"pages\" field with related information.",
+        "default": "\",\"",
+        "types": [
+          "str"
+        ]
+      },
+      "print-isbn": {
+        "description": "If `true`, prints the ISBN or ISSN of the reference if it is defined.",
+        "default": "false",
+        "types": [
+          "bool"
+        ]
+      },
+      "bibstring-style": {
+        "description": "Selects whether the long or short versions of the bibstrings should be used\n by default. Acceptable values are \"long\" and \"short\". See the documentation\n of @default-long-bibstring for details.",
+        "default": "\"long\"",
+        "types": [
+          "str"
+        ]
+      },
+      "bibstring": {
+        "description": "Overrides entries in the bibstring table. The bibstring table is a dictionary\n that maps language-independent\n IDs of bibliographic constants (e.g. \"in\") to\n their language-dependent surface forms (such as \"In: \" or \"edited by\").\n The ID-form pairs you specify in the `bibstring` argument will overwrite\n the default entries.",
+        "default": "(:)",
+        "types": [
+          "dictionary"
+        ]
+      },
+      "additional-fields": {
+        "description": "An array of additional fields which will be printed at the end of each\n bibliography entry. Fields can be specified either as a string, in which case\n the field with that name is printed using the reference style's normal rules.\n Alternatively, they can be\n specified as a function `(reference, options) -> content`, in which case the\n returned content will be printed directly. Instead of an array, you can also\n pass `none` to indicate that no additional fields need to be printed.",
+        "default": "none",
+        "types": [
+          "array",
+          "none"
+        ]
+      },
+      "suppress-fields": {
+        "description": "A specification of field names that should not be printed. References are treated\n as if they do not contain values for these fields, even if the #bibtex file\n defines them.",
+        "default": "none",
+        "types": [
+          "array",
+          "dictionary",
+          "none"
+        ]
+      },
+      "period": {
+        "description": "Specifies how string or content elements are joined using period symbols.\n This corresponds roughly (but not precisely) to blocks in #biblatex.",
+        "default": "(\".\", \".,?!;:\")",
+        "types": [
+          "str",
+          "array"
+        ]
+      },
+      "comma": {
+        "description": "Function that joins an arbitrary number of strings or contents with a\n comma symbol.\n This corresponds roughly (but not precisely) to units in #biblatex.",
+        "default": "\",\"",
+        "types": [
+          "str",
+          "array"
+        ]
+      },
+      "maxnames": {
+        "description": "Maximum number of names that are displayed in name lists (author, editor, etc.).\n If the actual number of names exceeds `maxnames`, only the first `maxnames`\n names are shown and `bibstring.andothers` (\"et al.\") is appended.",
+        "default": "9999",
+        "types": [
+          "int"
+        ]
+      },
+      "minnames": {
+        "description": "Minimum number of names that are displayed in name lists (author, editor, etc.).\n This can be used in conjunction with `maxnames` to create name lists like\n \"Jones, Smith et al.\" (minnames = 2, maxnames = 2).",
+        "default": "9999",
+        "types": [
+          "int"
+        ]
+      }
+    }
+  },
+  "dev": true,
+  "version": "dev",
+  "preview": "#import \"/lib.typ\": *\n#import \"my-style.typ\": my-style\n#import \"/src/bibtypst.typ\": load-bibliography\n#set page(width: 364pt, height: auto, margin: 3pt)\n#set text(font: \"Libertinus Serif\", size: 12pt, fill: rgb(\"#1d3335\"))\n#set par(leading: 0.6em, spacing: 0.9em)\n#show link: set text(fill: rgb(\"#086760\"))\n#let custom = read(\"custom.bib\")\n#let keys = if custom == \"\" {\n  (\"places\", \"atlas\", \"maps\", \"streets\")\n} else {\n  let all = load-bibliography(custom).keys()\n  all.slice(0, calc.min(8, all.len()))\n}\n#assert(keys.len() > 0, message: \"No BibTeX entries found.\")\n#add-bib-resource(if custom == \"\" { read(\"sample.bib\") } else { custom })\n#refsection(style: my-style)[\n  = Citations\n  #if custom == \"\" [\n    #citet(\"places\") describe how street names preserve local history.\n\n    Maps shape how we remember cities #citep(..keys).\n\n    Local accounts #cite(\"voices\", \"routes\", prefix: \"see\", suffix: \"p. 12\") complement archival records #citep(\"archive\", \"index\").\n  ] else [\n    #citet(keys.first())\n\n    #citep(..keys)\n  ]\n  #v(0.5em)\n  #print-bibliography()\n]\n",
+  "sample": "@article{places,\n  author = {Kai Chen and Lena Ortiz and David Park and Hana Mori and Luis Vega},\n  title = {A language of place},\n  journal = {Design Quarterly},\n  issuetitle = {Public space},\n  volume = {9}, number = {1}, eid = {e17}, year = {2024},\n  doi = {10.1234/design.2024}, url = {https://example.org/place},\n  eprint = {2403.01234}, eprinttype = {arxiv}\n}\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, subtitle = {An atlas},\n  journal = {Urban Studies}, volume = {18}, number = {2},\n  pages = {41--58}, issn = {1234-5679}, doi = {10.1234/urban.2022}\n}\n@book{maps,\n  author = {Mira Bell}, year = {2022},\n  title = {Maps of Memory},\n  translator = {Eva de Vries}, origlanguage = {dutch},\n  publisher = {Meridian Press}, address = {London}, isbn = {978-0-123456-47-2}\n}\n@incollection{streets,\n  author = {Nora Silva and Peter Hall}, year = {2021},\n  title = {The shape of streets}, booktitle = {Walking Lisbon},\n  maintitle = {City Histories}, volume = {2}, editor = {Inês Costa}, publisher = {Aster Books}, address = {Lisbon},\n  pages = {75--92}\n}\n@collection{voices,\n  editor = {Amal Idris}, year = {2018},\n  title = {Voices of the Market}, publisher = {Quay Press}, location = {Cairo}\n}\n@inproceedings{routes,\n  author = {June Kim and Samir Roy and Mae Lin}, year = {2023},\n  title = {Tracing old routes}, booktitle = {Advances in Urban Mapping},\n  eventtitle = {Urban Atlas Workshop}, venue = {Seoul}, eventdate = {2023-08-03T09:30:15+09:00},\n  pages = {8--15}, url = {https://example.org/routes}\n}\n@online{archive,\n  author = {Ada West}, title = {Street name archive},\n  doi = {10.1234/atlas.archive}, url = {https://example.org/archive}, addendum = {Digital collection}, urldate = {2025-03-14T12:30:45+02:00}\n}\n@online{index,\n  author = {Ada West}, title = {Index of historic districts},\n  doi = {10.1234/atlas.index}, url = {https://example.org/index}, addendum = {Revised edition}, urldate = {2025-04-02}\n}\n"
+}

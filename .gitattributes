@@ -1,0 +1,3 @@
+# Tapa owns the published tree. Keep its output byte-for-byte on checkout.
+web/** linguist-generated=true -text
+web/**/*.pdf binary

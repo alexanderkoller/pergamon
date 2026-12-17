@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220">
+  <title>Pergamon Altar</title>
+  <defs>
+    <!-- Each column is a serif capital I. -->
+    <g id="column" fill="#19524e" stroke="none">
+      <path d="M-7 0H7V1.4C3 1.8 2.4 2.2 2.4 7V48Q2.4 53 7 53.5V55H-7V53.5Q-2.4 53 -2.4 48V7C-2.4 2.2 -3 1.8 -7 1.4Z"/>
+    </g>
+    <g id="bay">
+      <use href="#column"/><use href="#column" x="19"/>
+      <use href="#column" x="38"/><use href="#column" x="57"/>
+    </g>
+    <g id="wing">
+      <!-- Inner return of the portico -->
+      <path fill="#bad0bf" d="M83 47l17 16v61l-17 68z"/>
+      <path d="M83 58l17 14m-17 43 17 2m-17 8 17-3m-17 56 17-57"/>
+      <use href="#column" transform="translate(94 69) scale(.43 .86)"/>
+      <use href="#column" transform="translate(87 63) scale(.54 .94)"/>
+      <use href="#bay" x="22" y="59"/>
+      <path d="M16 45h69v4H16zM18 49h65v10H18zM18 54h65"/>
+      <path d="M20 51h62" stroke-width="2" stroke-dasharray="2 3"/>
+      <!-- Relief band between the cornice and stepped plinth -->
+      <path d="M15 114h71v4H15zM18 118h65v61H18zM18 123h65M18 130h65M18 174h65"/>
+      <path fill="#31655b" d="M20 134h61v36H20z"/>
+      <g fill="none" stroke="#fbfaf4" stroke-linecap="round">
+        <path stroke-width="3" d="M23 148q10-11 13 1l-9 12-4 6m12-16 5 8-3 8m13-27-5 10 8 5-9 12m9-12 5 9 6 3m-18-17 13-7m3 9 9-5 6-8m-6 8-6 12 11 8"/>
+        <path d="M23 155q9-2 15-18m1 30q6-10 3-23l-5-7m19 30q-9-5-10-10m8-6q11 7 11-14m12 18-8 5 9 3"/>
+      </g>
+      <g stroke="none">
+        <circle cx="30" cy="141" r="3"/><circle cx="54" cy="140" r="3"/><circle cx="69" cy="141" r="3"/>
+      </g>
+      <path d="M16 179h69v5H16zM13 184h74v4H13zM10 188h79v5H10z"/>
+    </g>
+  </defs>
+  <g fill="#fbfaf4" stroke="#19524e" stroke-linejoin="round" stroke-width="1.1">
+    <path d="M5 193h290M26 199h181m14 0h53M70 205h159"/>
+    <path d="M93 60h114v61H93z"/>
+    <use href="#bay" transform="translate(101 71) scale(.74 .86)"/>
+    <use href="#bay" transform="translate(157 71) scale(.74 .86)"/>
+    <path d="M93 60h114v11H93zM93 64h114M93 68h114M92 118h116l20 75H72z"/>
+    <path fill="#19524e" stroke="none" d="M93 122l2 -2Q150 120.35 207 120.35l-1.6 1.2Q150 121.55 93 122Z
+      M92 125l2 -2Q150 123.35 208 123.35l-1.6 1.2Q150 124.55 92 125Z
+      M91 128l2 -2Q150 126.35 209 126.35l-1.6 1.2Q150 127.55 91 128Z
+      M90 132l2 -2Q150 130.35 210 130.35l-1.6 1.2Q150 131.55 90 132Z
+      M89 136l2 -2Q150 134.35 211 134.35l-1.6 1.2Q150 135.55 89 136Z
+      M88 140l2 -2Q150 138.35 212 138.35l-1.6 1.2Q150 139.55 88 140Z
+      M87 145l2 -2Q150 143.35 213 143.35l-1.6 1.2Q150 144.55 87 145Z
+      M86 150l2 -2Q150 148.35 214 148.35l-1.6 1.2Q150 149.55 86 150Z
+      M85 155l2 -2Q150 153.35 215 153.35l-1.6 1.2Q150 154.55 85 155Z
+      M84 161l2 -2Q150 159.35 216 159.35l-1.6 1.2Q150 160.55 84 161Z
+      M83 167l2 -2Q150 165.35 217 165.35l-1.6 1.2Q150 166.55 83 167Z
+      M82 173l2 -2Q150 171.35 218 171.35l-1.6 1.2Q150 172.55 82 173Z
+      M81 180l2 -2Q150 178.35 219 178.35l-1.6 1.2Q150 179.55 81 180Z
+      M80 187l2 -2Q150 185.35 220 185.35l-1.6 1.2Q150 186.55 80 187Z"/>
+    <use href="#wing"/>
+    <use href="#wing" transform="translate(300 0) scale(-1 1)"/>
+  </g>
+</svg>

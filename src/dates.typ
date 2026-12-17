@@ -113,17 +113,10 @@
 /// #llm-content[
 /// Converts an astronomical year to a year for display. Year 0 is 1 BCE.
 ///
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// #{
-///   let options = (:)
-///   // begin
-///   default-format-date-era(-31, "date", options)
-///   // 32 BCE
-///   // end
-/// }
-/// ```)
+/// ```date-example
+/// default-format-date-era(-31, "date", options)
+/// // 32 BCE
+/// ```
 /// ] // llm-content
 ///
 /// -> str
@@ -164,18 +157,11 @@
 /// Formats the calendar date without the time. For example, choose `"iso"`
 /// to print the month and day as numbers with leading zeros.
 ///
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// #{
-///   let options = (suppressed-fields: ())
-///   // begin
-///   let day = (year: 2024, month: 3, day: 14)
-///   default-format-calendar-date(day, "date", options, "iso")
-///   // 2024-03-14
-///   // end
-/// }
-/// ```)
+/// ```date-example
+/// let day = (year: 2024, month: 3, day: 14)
+/// default-format-calendar-date(day, "date", options, "iso")
+/// // 2024-03-14
+/// ```
 /// ] // llm-content
 ///
 /// -> str
@@ -268,20 +254,13 @@
 /// #llm-content[
 /// Formats a single date. Enable `show-date-times` to include the time.
 ///
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// #{
-///   let options = (suppressed-fields: (), bibstring: (march: "March", nodate: "n.d."))
-///   // begin
-///   let meeting = (year: 2024, month: 3, day: 14,
-///     time: (hour: 9, minute: 5, second: 0))
-///   let opts = options + (show-date-times: true)
-///   default-format-datetime(meeting, "date", opts)
-///   // 14 March 2024 09:05
-///   // end
-/// }
-/// ```)
+/// ```date-example
+/// let meeting = (year: 2024, month: 3, day: 14,
+///   time: (hour: 9, minute: 5, second: 0))
+/// let opts = options + (show-date-times: true)
+/// default-format-datetime(meeting, "date", opts)
+/// // 14 March 2024 09:05
+/// ```
 /// ] // llm-content
 ///
 /// -> str
@@ -317,19 +296,12 @@
 /// Joins the two dates with an en dash. Pass `none` for either endpoint
 /// to leave that end of the range open.
 ///
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// #{
-///   let options = (suppressed-fields: ())
-///   // begin
-///   let first = (year: 1991)
-///   let last = (year: 2018)
-///   default-format-date-range(first, last, "date", options)
-///   // 1991–2018
-///   // end
-/// }
-/// ```)
+/// ```date-example
+/// let first = (year: 1991)
+/// let last = (year: 2018)
+/// default-format-date-range(first, last, "date", options)
+/// // 1991–2018
+/// ```
 /// ] // llm-content
 ///
 /// -> str
@@ -372,17 +344,10 @@
 /// #llm-content[
 /// Adds a question mark to a formatted date whose accuracy is uncertain.
 ///
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// #{
-///   let options = (:)
-///   // begin
-///   default-format-date-uncertain("1991", "date", options)
-///   // 1991?
-///   // end
-/// }
-/// ```)
+/// ```date-example
+/// default-format-date-uncertain("1991", "date", options)
+/// // 1991?
+/// ```
 /// ] // llm-content
 ///
 /// -> str
@@ -409,17 +374,10 @@
 /// #llm-content[
 /// Adds “ca.” to an approximate date after you have formatted it.
 ///
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// #{
-///   let options = (:)
-///   // begin
-///   default-format-date-approximate("1991", "date", options)
-///   // ca. 1991
-///   // end
-/// }
-/// ```)
+/// ```date-example
+/// default-format-date-approximate("1991", "date", options)
+/// // ca. 1991
+/// ```
 /// ] // llm-content
 ///
 /// -> str

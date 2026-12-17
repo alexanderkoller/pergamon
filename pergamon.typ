@@ -1,35 +1,21 @@
-#import "@preview/tidy:0.4.3"
 #import "@preview/datify:0.1.4": custom-date-format
-#import "@preview/zebraw:0.5.5": *
-#import "lib.typ": * // current version of Pergamon
-#let dev = pergamon-dev
-#import "web/manual.typ" as manual
-#let zebraw = manual.listing.with(zebraw)
+#import "lib.typ" as example-lib: *
+#import "docs/manual.typ" as manual
 
 #let darkblue = blue.darken(20%)
 #show link: set text(fill: darkblue)
 #show ref: set text(fill: darkblue)
 #set text(size: 12pt)
 #set par(justify: true)
-// #show raw: set block(fill: luma(230), inset: 6pt, width: 100%)
 
-#let todo(x) = text(fill: red, [*(#x)*])
 #let issue(id) = link("https://github.com/alexanderkoller/pergamon/issues/" + str(id))[issue \##id]
 
 #let date = custom-date-format(datetime.today(), "DD Month YYYY", "en")
-#let version = sys.inputs.at("version", default: toml("typst.toml").package.version)
-#let development = sys.inputs.at("edition", default: "") == "dev"
+#show: manual.layout
 
-#let bibtypst = "Pergamon"
-#let pergamon = bibtypst
+#let pergamon = "Pergamon"
 #let biblatex = "BibLaTeX"
 #let bibtex = "BibTeX"
-
-#let unfinished-color = red.transparentize(80%)
-#let unfinished(x) = box(inset: 6pt, stroke: black, fill: unfinished-color)[
-  #place(top+right, dy: -6pt - 1em - 4pt, dx: 6pt)[#box(stroke: black, fill: unfinished-color, inset: 4pt, [*FINISH ME!*])]
-  #x
-]
 
 #let llm-content(x) = context if sys.inputs.at("review", default: "") == "pdf" { x } else {
   let marker = [*LLM GENERATED SECTION FOLLOWS*]
@@ -46,7 +32,6 @@
   }
 }
 
-#let example-import = if development { "lib.typ" } else { "@preview/pergamon:" + version }
 #let example-bib = "@" + read("bibs/bibliography.bib").split(regex("(?m)^@")).find(
   entry => lower(entry).starts-with("inproceedings{bender20:_climb_nlu,")
 ).trim()
@@ -64,36 +49,35 @@
 }
 ```
 #let collection-bib = (example-bib, article-bib.text, book-bib.text).join("\n\n")
-#let example = manual.example.with(zebraw, example-import, example-bib)
+#let example = manual.example.with(bib: example-bib)
 
 // Tidy prefixes function labels with the module name (empty here) and appends ().
 #let scope = (
   "api-link": (name, body) => link(label("-" + name + "()"), body),
   "example": example,
   "llm-content": llm-content,
-  "bibtypst": bibtypst,
+  "bibtypst": pergamon,
   "bibtex": bibtex,
   "biblatex": biblatex,
-  "pergamon": bibtypst,
-  "zebraw": zebraw,
-  "issue": issue,
-  "todo": todo,
-  "unfinished": unfinished
+  "pergamon": pergamon,
 )
+
+#let reference = manual.reference.with(scope)
+
+#show: manual.examples.with(example-bib, collection-bib)
 
 // for the examples
 #add-bib-resource(read("bibs/bibliography.bib"))
 
 #context if target() == "paged" { align(center)[
-  #text(size: 24pt)[*#bibtypst*]\
+  #text(size: 24pt)[*#pergamon*]\
   #v(0em)
   #biblatex\-inspired bibliography management for Typst\
-  https://github.com/alexanderkoller/pergamon
+  #link(manual.pkg.repository)
   #v(0.5em)
-  #if development { [Development] } else { [v#version] }, #date\
+  #if manual.development { [Development] } else { [v#manual.version] }, #date\
   #link("https://www.coli.uni-saarland.de/~koller/")[Alexander Koller]
 ] }
-
 
 
 #show heading: set block(above: 2em, below: 1em)
@@ -105,17 +89,17 @@
 
 = Introduction
 
-#bibtypst is a package for typesetting bibliographies in Typst.
+#pergamon is a package for typesetting bibliographies in Typst.
 It is inspired by #link("https://ctan.org/pkg/biblatex")[BibLaTeX], in that
 the way in which it typesets bibliographies can be easily customized
 through Typst code. Like Typst's regular bibliography management model,
-#bibtypst can be configured to use different styles for typesetting
+#pergamon can be configured to use different styles for typesetting
 references and citations; unlike it, these styles are all defined through
 Typst code, rather than CSL.
 
-#bibtypst has a number of advantages over the builtin Typst bibliographies:
+#pergamon has a number of advantages over the builtin Typst bibliographies:
 
-- #bibtypst styles are simply pieces of Typst code and can be easily configured or modified.
+- #pergamon styles are simply pieces of Typst code and can be easily configured or modified.
 - The document can be easily split into different `refsection`s, each of which can have its own bibliography
   (similar to #link("https://typst.app/universe/package/alexandria/")[Alexandria]). Unlike in Alexandria,
   you do not have to manually add bibliography prefixes to your citations.
@@ -137,56 +121,82 @@ Its library was second only to the Library of Alexandria around 200 BC.
 = Example
 <sec:example>
 
-The following piece of code typesets a bibliography using #bibtypst.
+The following piece of code typesets a bibliography using #pergamon.
 (You can try out a more complex example yourself: download #link("https://github.com/alexanderkoller/pergamon/blob/main/example.typ")[example.typ from Github]\;
 see also #link("https://github.com/alexanderkoller/pergamon/blob/main/example.pdf")[the generated PDF].)
 
 
-#import "lib.typ" as example-lib
 #let example-scope = dictionary(example-lib) + (
   print-bibliography: print-bibliography.with(outlined: false),
 )
-#let example-body = "#refsection(style: numeric-style())[
+
+/// Evaluate the visible part of a runnable listing in the manual's scope.
+/// -> any
+#let excerpt(source, mode: "markup", ..overrides) = eval(
+  manual.split-example(source.text).excerpt,
+  mode: mode,
+  scope: example-scope + overrides.named(),
+)
+
+/// Show the sample bibliography with or without its citation.
+/// -> content
+#let bibliography-figure(style, caption: none, show-citation: true, body) = figure(
+  manual.preview[
+    #set align(left)
+    #refsection(style: style)[
+      #let citation = [... some text here ... #cite("bender20:_climb_nlu")]
+      #if show-citation { citation } else { hide(citation) }
+      #v(if show-citation { -1em } else { -2em })
+
+      #body
+    ]
+  ],
+  placement: top,
+  caption: caption,
+)
+
+#let example-body = ```typ
+#refsection(style: numeric-style())[
   ... some text here ...
-  #cite(\"bender20:_climb_nlu\")
+  #cite("bender20:_climb_nlu")
 
   #print-bibliography()
-]"
-#let example-raw = "#import \"" + example-import + "\": *\n\n#add-bib-resource(read(\"bibliography.bib\"))\n\n" + example-body
+]
+```
+#example(raw(```typ
+#import "lib.typ": *
 
-#example(raw(example-raw, lang: "typ", block: true))
-
-
-
+#add-bib-resource(read("bibliography.bib"))
+```.text + "\n\n" + example-body.text))
 
 #figure(
   manual.preview[
     #set align(left)
 
-    #eval(example-body, mode: "markup", scope: example-scope)
+    #eval(example-body.text, mode: "markup", scope: example-scope)
   ],
   placement: top,
-  caption: [Example bibliography typeset with #bibtypst (`numeric` style).]
+  caption: [Example bibliography typeset with #pergamon (`numeric` style).]
 ) <fig:example-output>
 
 This will generate the output shown in @fig:example-output. Let's go through the different
 parts of this code one by one.
 
 The first relevant function that is called here is `add-bib-resource`. It parses a #bibtex file
-and adds all the #bibtex entries to #bibtypst's internal list of references. Notice that you have to
+and adds all the #bibtex entries to #pergamon's internal list of references. Notice that you have to
 `read` the #bibtex file yourself and pass its contents to `add-bib-resource` as a string. This is
 because Typst packages can't access files in your working directory for security reasons.
 
 We then create a `refsection`. A `refsection` is a section of Typst content that shares a bibliography.
-#bibtypst tracks the citations within each refsection
+#pergamon tracks the citations within each refsection
 separately and prints only those references that were cited within the current refsection when you call
 `print-bibliography`.
 
-The actual citation is generated by the call `cite("bender20:_climb_nlu")`. #bibtypst currently does not use the
+The actual citation is generated by the call `cite("bender20:_climb_nlu")`. #pergamon currently does not use the
 regular Typst citation syntax `@bender20:_climb_nlu` for a number of reasons (see #issue(40)). Instead you call
-#bibtypst's `cite` function, with the key of the #bibtex entry as a string (not a Typst label).
+#pergamon's `cite` function, with the key of the #bibtex entry as a string (not a Typst label).
 Note that this is not the same as Typst's builtin #link("https://typst.app/docs/reference/model/cite/")[cite] function, which is overwritten
-by #bibtypst.
+by #pergamon.
 
 The call to `refsection` has a parameter `style`, to which we passed `numeric-style()`.
 This specifies the _style_ that should be used to typeset citations and bibliographies
@@ -203,19 +213,18 @@ different arguments to the styles; modifying the builtin citation and reference
 styles; and even implementing your own styles from scratch. This is explained below.
 
 
+= #pergamon styles
 
-= #bibtypst styles
-
-#bibtypst is highly configurable with respect to the way that references and citations are rendered.
+#pergamon is highly configurable with respect to the way that references and citations are rendered.
 Its defining feature is that the _styles_ that control the rendering process are defined as ordinary
 Typst functions, rather than in CSL.
 
-There are two different types of styles in #bibtypst:
+There are two different types of styles in #pergamon:
 
 - _Reference styles_ define how the individual references are typeset in the bibliography.
 - _Citation styles_ define how citations are typeset in the text.
 
-#bibtypst comes with one predefined reference style and three predefined citation styles. We will explain these below,
+#pergamon comes with one predefined reference style and three predefined citation styles. We will explain these below,
 and then we will sketch how to define your own custom styles.
 
 For convenience, a matching reference style and citation style can be packaged
@@ -231,18 +240,12 @@ There are two fundamental ways in which a style can be specified in Pergamon. Th
 
 Alternatively, you can specify the citation and reference styles separately:
 
-#example(```typ
-#import "lib.typ": *
-
-#add-bib-resource(read("bibliography.bib"))
-
-// begin
+```document-example
 #refsection(format-citation: format-citation-numeric())[
   ... some text here ... #cite("bender20:_climb_nlu")
   #print-bibliography(format-reference: format-reference())
 ]
-// end
-```)
+```
 
 This will generate the same output as the original example (as in @fig:example-output); the code is more complicated, but makes the different components of the style bundle visible. Notice that the `refsection` is only passed a citation style. The `print-bibliography` function is passed a reference style in the format-reference argument. Make sure the refsection specifies a `style` or a `format-citation`, but not both.
 
@@ -276,19 +279,12 @@ Entry type aliases are resolved as in #biblatex (e.g. `software` to `misc`).
 ]
 ```
 
-#figure(
-  manual.preview[
-    #set align(left)
-    #refsection(style: numeric-style())[
-      ... some text here ... #cite("bender20:_climb_nlu")
-      #v(-1em)
-
-      #eval(manual.split-example(example-reference.text).excerpt, mode: "markup", scope: example-scope)
-    ]
-  ],
-  placement: top,
-  caption: [Bibliography with the configuration of @sec:builtin-reference.]
-) <fig:modified-example-output>
+#bibliography-figure(
+  numeric-style(),
+  caption: [Bibliography with the configuration of @sec:builtin-reference.],
+)[
+  #excerpt(example-reference)
+] <fig:modified-example-output>
 
 The builtin `format-reference` function can be customized by passing arguments to it.
 These arguments are explained in detail in @sec:package:builtin-reference. As one example,
@@ -305,18 +301,18 @@ collections (in this case, a volume of conference proceedings) in quotes by appl
 By replacing the default `format-quotes` function with the identity function, we can make the quotes disappear
 in the output.
 
-// #bibtypst exploits Typst's ability to pass functions as arguments quite heavily. This makes it cleaner in some ways
+// #pergamon exploits Typst's ability to pass functions as arguments quite heavily. This makes it cleaner in some ways
 // than #biblatex, which is built on top of LaTeX, whose macros are much less flexible.
 
 
 == Builtin citation styles
 <sec:builtin-citation-styles>
 
-#bibtypst comes with three builtin citation styles: _alphabetic_, _numeric_, and _authoryear_.
+#pergamon comes with three builtin citation styles: _alphabetic_, _numeric_, and _authoryear_.
 These replicate the #biblatex styles of the same names (see e.g. the #link("https://www.overleaf.com/learn/latex/Biblatex_bibliography_styles")[examples on Overleaf]).
 
 Unlike in Typst's regular bibliography mechanism, you write `#cite("key")` to insert a citation into your document
-when you use #bibtypst, _not_ `#cite(<key>)`.
+when you use #pergamon, _not_ `#cite(<key>)`.
 #pergamon replaces this citation command by a citation string, which depends
 on the citation style you use.
 
@@ -347,40 +343,20 @@ For example, this style prints “Bender and Koller `[2020]`” for a textual ci
 ```)
 
 
-#figure(
-  manual.preview[
-    #set align(left)
-
-    #refsection(style: alphabetic-style())[
-      ... some text here ... #cite("bender20:_climb_nlu")
-      #v(-1em)
-
-      #print-bibliography(
-       outlined: false
-      )
-    ]
-  ],
-  placement: top,
-  caption: [Bibliography with the `alphabetic` citation style.]
-) <fig:example-alphabetic>
+#bibliography-figure(
+  alphabetic-style(),
+  caption: [Bibliography with the `alphabetic` citation style.],
+)[
+  #print-bibliography(outlined: false)
+] <fig:example-alphabetic>
 
 
-#figure(
-  manual.preview[
-    #set align(left)
-
-    #refsection(style: authoryear-style())[
-      ... some text here ... #cite("bender20:_climb_nlu")
-      #v(-1em)
-
-      #print-bibliography(
-       outlined: false
-      )
-    ]
-  ],
-  placement: top,
-  caption: [Bibliography with the `authoryear` citation style.]
-) <fig:example-authoryear>
+#bibliography-figure(
+  authoryear-style(),
+  caption: [Bibliography with the `authoryear` citation style.],
+)[
+  #print-bibliography(outlined: false)
+] <fig:example-authoryear>
 
 
 === Citation forms
@@ -389,24 +365,13 @@ Each citation style offers you different _citation forms_ for presenting your ci
 These are documented in @fig:citation-forms. Citation forms are selected using
 the optional `form` argument to the `cite` function:
 
-#example(```typ
-#import "lib.typ": *
-
-#add-bib-resource(read("bibliography.bib"))
-
-#refsection(style: authoryear-style())[
-  // begin
-  #cite("bender20:_climb_nlu", form: "t")
-  // end
-
-  #print-bibliography()
-]
-```)
+```citation-example
+#cite("bender20:_climb_nlu", form: "t")
+```
 
 If you do not specify a citation form, the `auto` citation forms will be used. For your
 convenience, #biblatex defines the functions `citet`, `citep`, `citen`, and `citeg`, which all
 just call `cite` with the respective citation form.
-
 
 
 #figure(
@@ -431,7 +396,6 @@ just call `cite` with the respective citation form.
 ) <fig:citation-forms>
 
 
-
 === Citation options
 
 You can pass extra named arguments to the Pergamon citation commands
@@ -439,19 +403,9 @@ You can pass extra named arguments to the Pergamon citation commands
 citation formatter. For instance, the following citation will render as
 "(see Bender et al. 2020, p. 3)":
 
-#example(```typ
-#import "lib.typ": *
-
-#add-bib-resource(read("bibliography.bib"))
-
-#refsection(style: authoryear-style())[
-  // begin
-  #cite("bender20:_climb_nlu", prefix: "see", suffix: "p. 3")
-  // end
-
-  #print-bibliography()
-]
-```)
+```citation-example
+#cite("bender20:_climb_nlu", prefix: "see", suffix: "p. 3")
+```
 
 Currently, the only builtin citation style that supports such arguments
 is the _authoryear_ style. It accepts the `prefix` and `suffix` options,
@@ -474,7 +428,6 @@ commas and periods. At the extreme end of the spectrum, the function `driver-X` 
 #bibtex entry of type `X` (e.g. `driver-article` renders journal article references).
 You can use the parameter `format-functions` in `format-reference` (see @sec:package:builtin-reference) to override
 these formatting functions.
-
 
 
 #let example-acl = ```typ
@@ -504,19 +457,12 @@ these formatting functions.
 ]
 ```
 
-#figure(
-  manual.preview[
-    #set align(left)
-    #refsection(style: authoryear-style())[
-      ... some text here ... #cite("bender20:_climb_nlu")
-      #v(-1em)
-
-      #eval(manual.split-example(example-acl.text).excerpt, mode: "markup", scope: example-scope)
-    ]
-  ],
-  placement: top,
-  caption: [Bibliography with modified format-functions.]
-) <fig:example-acl>
+#bibliography-figure(
+  authoryear-style(),
+  caption: [Bibliography with modified format-functions.],
+)[
+  #excerpt(example-acl)
+] <fig:example-acl>
 
 
 An example is shown in @fig:example-acl; this reference style replicates that of the #link("https://www.aclweb.org/portal/acl")[ACL conferences],
@@ -545,7 +491,7 @@ or select the same function as `pergamon-dev.default-format-date`.
 <sec:custom-styles>
 
 If the customization options of the `format-functions` parameter are not enough for you,
-you can also define your own #bibtypst style
+you can also define your own #pergamon style
 -- either a reference style or a citation style or both. It is recommended to look at the
 default styles in #link("https://github.com/alexanderkoller/pergamon/blob/main/src/citation-styles.typ")[citation-styles.typ]
 and #link("https://github.com/alexanderkoller/pergamon/blob/main/src/reference-styles.typ")[reference-styles.typ]
@@ -555,20 +501,14 @@ A _reference style_ is a function that takes a reference dictionary
 (@sec:reference) and returns the text of one bibliography entry. For
 example, `ref => ref.fields.title` prints only the title.
 
-#example(```typ
-#import "lib.typ": *
-
-#add-bib-resource(read("bibliography.bib"))
-
-// begin
+```document-example
 #refsection(format-citation: format-citation-numeric())[
   #print-bibliography(
     format-reference: ref => ref.fields.title,
     show-all: true
   )
 ]
-// end
-```)
+```
 
 A _citation style_ is a dictionary of three functions. Consider how the
 _alphabetic_ style cites the paper by Bender and Koller in @fig:example-alphabetic.
@@ -645,7 +585,6 @@ one cited work. It can take three forms.
   just the key as a string.
 
 
-
 == Style bundles
 <sec:style-bundles>
 
@@ -673,12 +612,7 @@ customize the citations. For example, you can get the result in
 @fig:modified-example-output by setting both reference options on the
 bundle:
 
-#example(```typ
-#import "lib.typ": *
-
-#add-bib-resource(read("bibliography.bib"))
-
-// begin
+```document-example
 #let style = numeric-style(
   reference: (
     print-date-after-authors: true,
@@ -692,8 +626,7 @@ bundle:
 
   #print-bibliography()
 ]
-// end
-```)
+```
 
 
 = Advanced usage
@@ -701,8 +634,8 @@ bundle:
 #v(-1em)
 == Multiple refsections
 
-A #bibtypst document consists of one or more refsections. Each refsection is a segment of the document
-that shares a bibliography: #bibtypst collects all citations within each refsection and prints them in the
+A #pergamon document consists of one or more refsections. Each refsection is a segment of the document
+that shares a bibliography: #pergamon collects all citations within each refsection and prints them in the
 refsection's bibliography. This allows you to have multiple bibliographies per document, as in the well-known
 #link("https://typst.app/universe/package/alexandria/")[Alexandria] package.
 
@@ -728,12 +661,7 @@ refsection, you can configure it through a document show rule, like this:
 
 You can use a different style in each refsection. If you omit the `style` or `format-citation` argument, `refsection` will reuse the style of the preceding refsection.
 
-#example(```typ
-#import "lib.typ": *
-
-#add-bib-resource(read("bibliography.bib"))
-
-// begin
+```document-example
 #refsection(style: numeric-style())[
   #cite("bender20:_climb_nlu")
   #print-bibliography()
@@ -750,8 +678,7 @@ You can use a different style in each refsection. If you omit the `style` or `fo
   #cite("bender20:_climb_nlu")
   #print-bibliography()
 ]
-// end
-```)
+```
 
 
 == Styling the bibliography
@@ -779,7 +706,6 @@ Use `set par` to style these paragraphs.
 For numbered or alphabetic entries, #pergamon reserves enough space for
 the widest label. Use `label-width` to set a fixed width and `label-sep`
 to change the gap between the label and the text.
-
 
 
 == Styling individual references
@@ -829,25 +755,13 @@ highlight my name in a reference, I could use the following call:
 #example(example-author)
 ]
 
-#figure(
-  manual.preview[
-    #set align(left)
-    #refsection(style: authoryear-style())[
-      #hide[
-      ... some text here ... #cite("bender20:_climb_nlu")
-      ]
-      #v(-2em)
-
-      #print-bibliography(
-        title: none,
-        format-reference: eval(manual.split-example(example-author.text).excerpt, scope: example-scope),
-      )
-    ]
-  ],
-  // box(stroke: 1pt)[#image("docs/materials/highlighted-author.png", width: 100%)],
-  placement: top,
-  caption: [Reference with highlighted author.]
-) <fig:highlighted-author>
+#bibliography-figure(
+  authoryear-style(),
+  show-citation: false,
+  caption: [Reference with highlighted author.],
+)[
+  #print-bibliography(title: none, format-reference: excerpt(example-author, mode: "code"))
+] <fig:highlighted-author>
 
 This will produce output as in @fig:highlighted-author.
 
@@ -911,28 +825,20 @@ To this end, you can pass a sorting string in the `sorting` argument of `print-b
 You can also reverse the order in which the references are displayed with the `reversed` parameter.
 See the documentation of this argument in @sec:package-doc for details.
 
-#example(```typ
-#import "lib.typ": *
-
-#add-bib-resource(read("bibliography.bib"))
-
-#refsection(style: authoryear-style())[
-  // begin
-  #print-bibliography(show-all: true, sorting: "nyt")
-  // end
-]
-```, bib: collection-bib)
+```bibliography-example
+#print-bibliography(show-all: true, sorting: "nyt")
+```
 
 == Styling the citations
 <sec:styling-citations>
 
-Citations in #bibtypst are #link("https://typst.app/docs/reference/model/link/")[link] elements
+Citations in #pergamon are #link("https://typst.app/docs/reference/model/link/")[link] elements
 that point to the location where the reference is typeset in the bibliography.
 They can be styled using show rules. However, it is
-not entirely trivial to distinguish a `link` element that represents a #bibtypst citation from
-any other `link` element (referring e.g. to a website). #bibtypst therefore provides a function
+not entirely trivial to distinguish a `link` element that represents a #pergamon citation from
+any other `link` element (referring e.g. to a website). #pergamon therefore provides a function
  `if-citation` which will make this distinction for you. The following piece of code
-typesets all #bibtypst citations in blue:
+typesets all #pergamon citations in blue:
 
 #example(```typ
 #import "lib.typ": *
@@ -988,20 +894,12 @@ It is sometimes convenient to display the entire bibliography, and not just thos
 references that were actually cited in the current refsection. You can instruct
 `print-bibliography` to do this using the `show-all` argument:
 
-#example(```typ
-#import "lib.typ": *
-
-#add-bib-resource(read("bibliography.bib"))
-
-#refsection(style: authoryear-style())[
-  // begin
-  #print-bibliography(
-    format-reference: format-reference(),
-    show-all: true
-  )
-  // end
-]
-```, bib: collection-bib)
+```bibliography-example
+#print-bibliography(
+  format-reference: format-reference(),
+  show-all: true
+)
+```
 
 To obtain finer control over the bibliography entries that are shown, you can
 use the `filter` argument. This function receives a #link(<sec:reference>)[reference dictionary] as
@@ -1009,21 +907,13 @@ its argument and returns `true` if this reference should be included in the bibl
 and `false` otherwise. For instance, the following call shows all journal articles
 and nothing else:
 
-#example(```typ
-#import "lib.typ": *
-
-#add-bib-resource(read("bibliography.bib"))
-
-#refsection(style: authoryear-style())[
-  // begin
-  #print-bibliography(
-    format-reference: format-reference(),
-    show-all: true,
-    filter: reference => reference.entry_type == "article"
-  )
-  // end
-]
-```, bib: collection-bib)
+```bibliography-example
+#print-bibliography(
+  format-reference: format-reference(),
+  show-all: true,
+  filter: reference => reference.entry_type == "article"
+)
+```
 
 
 == Shorthands and other citation labels
@@ -1142,26 +1032,13 @@ For example, to mark papers whose
 This will place a marker before each reference with the "highlight" keyword, and will leave
 all other references unchanged.
 
-#figure(
-  manual.preview[
-    #set align(left)
-    #refsection(style: authoryear-style())[
-      #hide[
-        ... some text here ... #cite("bender20:_climb_nlu")
-      ]
-      #v(-2em)
-
-      #eval(manual.split-example(example-highlight.text).excerpt, mode: "markup", scope: example-scope + (
-        print-bibliography: print-bibliography.with(title: none),
-      ))
-    ]
-  ],
-  placement: top,
-  caption: [Highlighting a reference.]
-) <fig:highlighting>
-
-
-
+#bibliography-figure(
+  authoryear-style(),
+  show-citation: false,
+  caption: [Highlighting a reference.],
+)[
+  #excerpt(example-highlight, print-bibliography: print-bibliography.with(title: none))
+] <fig:highlighting>
 
 
 #show heading.where(level: 3): it => {
@@ -1220,7 +1097,7 @@ both together should still be done in four iterations.
 
 = Data model
 
-#bibtypst makes a number of assumptions on the contents of the #bibtex entries.
+#pergamon makes a number of assumptions on the contents of the #bibtex entries.
 These are typically consistent with those that #biblatex makes (see Chapter 2 "Database Guide"
 in the #biblatex documentation), but some of them are worth discussing.
 
@@ -1230,7 +1107,7 @@ in the #biblatex documentation), but some of them are worth discussing.
 #pergamon internally represents each bibliography entry as a _reference dictionary_.
 The example in @fig:reference-dict represents  the same paper as @sec:example.
 The reference dictionary is obtained by parsing a #bibtex file using #link("https://typst.app/universe/package/citegeist/")[citegeist]
-and then enriching it with some extra information from within #bibtypst.
+and then enriching it with some extra information from within #pergamon.
 
 The key `entry_key` uniquely identifies the work within its bibliography, and  `entry_type` specifies whether, for example, the work is a book or  an article.
 The rest of the dictionary is split into sections:
@@ -1250,7 +1127,7 @@ The rest of the dictionary is split into sections:
 
 
 #figure(
-zebraw(lang: false,
+manual.code(
 ```json
 (
   entry_type: "inproceedings",
@@ -1348,28 +1225,20 @@ Bibliography sorting is controlled by the `sorting` argument of `print-bibliogra
 By default, `n` ignores prefixes, so `van Gennep` sorts under `Gennep`. Pass `use-prefix-in-sorting: true` to `print-bibliography` to sort him under `van Gennep` instead.
 
 
-
-
 #manual.api[
 = API Reference
 <sec:package-doc>
 
 Let's now go through the detailed documentation of all the functions and data structures
-that #bibtypst exposes to you.
+that #pergamon exposes to you.
 
 == Main functions
 <sec:package:main>
 
-These are functions implementing the base functionality of #bibtypst, such as `cite` and `print-bibliography`.
+These are functions implementing the base functionality of #pergamon, such as `cite` and `print-bibliography`.
 
 #v(1em)
-#let docs = tidy.parse-module(read("src/bibtypst.typ"), scope: scope)
-#manual.reference(
-  docs,
-  break-param-descriptions: true,
-  show-outline: false,
-  // scope: (:) // (bibtypst: "X")
-)
+#reference(read("src/bibtypst.typ"), break-param-descriptions: true)
 
 
 == Builtin reference style
@@ -1378,8 +1247,7 @@ These are functions implementing the base functionality of #bibtypst, such as `c
 Here we explain the builtin reference style.
 #v(1em)
 
-#let style-docs = tidy.parse-module(read("src/reference-styles.typ"), scope: scope)
-#manual.reference(style-docs, show-outline: false, break-param-descriptions: true)
+#reference(read("src/reference-styles.typ"), break-param-descriptions: true)
 
 
 == Builtin citation styles
@@ -1388,8 +1256,7 @@ Here we explain the builtin reference style.
 Here we explain the builtin citation styles.
 #v(1em)
 
-#let style-docs = tidy.parse-module(read("src/citation-styles.typ"), scope: scope)
-#manual.reference(style-docs, show-outline: false, break-param-descriptions: true)
+#reference(read("src/citation-styles.typ"), break-param-descriptions: true)
 
 
 == Style bundles
@@ -1399,25 +1266,21 @@ The following functions construct style bundles and provide the
  three builtin style bundles.
 #v(1em)
 
-#let x = tidy.parse-module(read("src/style-bundles.typ"), scope: scope)
-#manual.reference(x, show-outline: false)
+#reference(read("src/style-bundles.typ"))
 
 
 == Utility functions
 <sec:package:utility>
 
-The following functions may be helpful in the advanced usage and customization of #bibtypst.
+The following functions may be helpful in the advanced usage and customization of #pergamon.
 You might also look at the functions that #link("https://github.com/alexanderkoller/pergamon/blob/main/lib.typ")[lib.typ] exports under `pergamon-dev`; these will potentially all be useful
 in customizing or defining styles.
 
-#let x = tidy.parse-module(read("src/bib-util.typ"), scope: scope)
-#manual.reference(x, show-outline: false)
+#reference(read("src/bib-util.typ"))
 
-#let x = tidy.parse-module(read("src/names.typ"), scope: scope)
-#manual.reference(x, show-outline: false)
+#reference(read("src/names.typ"))
 
-#let x = tidy.parse-module(read("src/bibstrings.typ"), scope: scope)
-#manual.reference(x, show-outline: false)
+#reference(read("src/bibstrings.typ"))
 
 
 #llm-content[
@@ -1430,8 +1293,7 @@ that handles it. The examples below use the `options` argument passed to
 your function, with the default English month names.
 ]
 
-#let x = tidy.parse-module(read("src/dates.typ"), scope: scope)
-#manual.reference(x, show-outline: false)
+#reference(read("src/dates.typ"))
 
 ]
 
@@ -1453,7 +1315,6 @@ You can compare:
   the result of rendering the same bibliography with #biblatex (using #link("https://github.com/alexanderkoller/pergamon/blob/main/biblatex-playground/stresstest-compiled-with-biblatex.tex")[this LaTeX file]).
 
 
-
 // #v(-1em)
 == String declarations in #bibtex files
 
@@ -1462,7 +1323,7 @@ a slightly different syntax than in standard #biblatex.
 
 In #biblatex, you declare strings as follows:
 
-#zebraw(lang: false,
+#manual.code(
 ```bibtex
 @string{anch-ie = {Angew.~Chem. Int.~Ed.}}
 @string{cup     = {Cambridge University Press}}
@@ -1472,7 +1333,7 @@ In #biblatex, you declare strings as follows:
 
 By contrast, declare them as follows in #pergamon:
 
-#zebraw(lang: false,
+#manual.code(
 ```bibtex
 @string{
   anch-ie = {Angew.~Chem. Int.~Ed.},
@@ -1483,7 +1344,6 @@ By contrast, declare them as follows in #pergamon:
 
 This is because #pergamon uses the #link("https://github.com/typst/biblatex")[Typst Biblatex crate]
 to parse #bibtex files, and that crate requires the syntax variant.
-
 
 
 == Known limitations

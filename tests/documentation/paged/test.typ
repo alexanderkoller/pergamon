@@ -1,22 +1,22 @@
-#import "/web/manual.typ" as manual
+#import "/docs/manual.typ" as manual
 
 // The shared manual must retain its original box and listing layout in PDF.
 #context {
   let body = [Example output]
+  assert.eq(measure(manual.layout(body)), measure(body))
   assert.eq(measure(manual.api(body)), measure(body))
   assert.eq(measure(manual.preview(body)), measure(box(stroke: 1pt, inset: 6pt, body)))
 
   let code = raw("abc", lang: "typ", block: true)
-  let highlight(source, lang: true) = {
-    assert.eq(lang, false)
-    assert.eq(source, code)
-    box(inset: 10pt, source)
-  }
-  assert.eq(measure(manual.listing(highlight, code)), measure(highlight(code, lang: false)))
+  let source = raw("#import \"lib.typ\": *\n// begin\nabc\n// end", block: true)
+  assert.eq(measure(manual.example(source)), measure(manual.code(code)))
+  let bib = raw("@book{key}", lang: "bibtex", block: true)
   assert.eq(
-    measure(manual.example(highlight, "lib.typ", "", code)),
-    measure(highlight(code, lang: false)),
+    measure(manual.example(source, bib: bib, show-bib: true)),
+    measure(manual.code(bib)),
   )
+  let snippet = raw("abc", lang: "document-example", block: true)
+  assert.eq(measure(manual.examples("", "", snippet)), measure(manual.code(code)))
 }
 
 // Ranges refer to the marker-free program, including the hidden lines.
