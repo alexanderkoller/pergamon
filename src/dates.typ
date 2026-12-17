@@ -406,22 +406,11 @@
 /// approximation and uncertainty. This example uses a work with
 /// `date={1991/2018}`.
 ///
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// #{
-///   let options = (suppressed-fields: ())
-///   let reference = (parsed: (date: (
-///     kind: "between", start: (year: 1991), end: (year: 2018),
-///     approximate: false, uncertain: false,
-///   )))
-///   // begin
-///   let date = reference.parsed.date
-///   default-format-date(date, reference, "date", options)
-///   // 1991–2018
-///   // end
-/// }
-/// ```)
+/// ```date-range-example
+/// let date = reference.parsed.date
+/// default-format-date(date, reference, "date", options)
+/// // 1991–2018
+/// ```
 /// ] // llm-content
 ///
 /// -> str | none

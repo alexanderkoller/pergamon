@@ -31,8 +31,10 @@ Use **Actions → Documentation → Run workflow** to redeploy the same files.
 [manual.typ](manual.typ) configures the guide and the named example fences.
 Use `document-example` for snippets with the sample bibliography,
 `citation-example` for author-year citations, `bibliography-example` for
-a bibliography with three entries, or `date-example` for date helpers.
-Use `#example` for complete programs with custom setup.
+a bibliography with three entries, or `reference-example` for arguments
+to `format-reference`. Use `url-date-example` for the online entry with
+an access date. For new setups, define a fence in `examples` with a
+standalone `// example` line where Tapa should insert the snippet.
 
 Run `tt run documentation/paged` to check PDF layout. The [style builder](builder/)
 includes its own controls, preview template and tests.

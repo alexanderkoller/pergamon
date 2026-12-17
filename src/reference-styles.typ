@@ -1333,24 +1333,15 @@
     /// approximate/uncertain markers, BCE years, and optional times of day.
     ///
     /// Example:
-    /// #example(
-    /// ```typ
-    /// #import "lib.typ": *
-    /// #add-bib-resource("@online{demo, title={Example}, url={https://example.org}, urldate={2024-03-14}}")
-    /// #refsection(style: authoryear-style())[
-    ///   #print-bibliography(show-all: true, format-reference: format-reference(
-    ///     // begin
-    ///     format-date: (date, reference, field-name, options) => {
-    ///       if field-name == "urldate" {
-    ///         "accessed " + str(date.start.year)
-    ///       } else {
-    ///         default-format-date(date, reference, field-name, options)
-    ///       }
-    ///     }
-    ///     // end
-    ///   ))
-    /// ]
-    /// ```)
+    /// ```url-date-example
+    /// format-date: (date, reference, field-name, options) => {
+    ///   if field-name == "urldate" {
+    ///     "accessed " + str(date.start.year)
+    ///   } else {
+    ///     default-format-date(date, reference, field-name, options)
+    ///   }
+    /// }
+    /// ```
     ///
     /// -> function
     format-date: default-format-date,
@@ -1435,24 +1426,14 @@
     /// pass `none` to indicate that no additional fields need to be printed.
     ///
     /// For example, both of these will work:
-    /// #example(
-    /// ```typ
-    /// #import "lib.typ": *
-    /// #add-bib-resource(read("bibliography.bib"))
-    /// #refsection(style: authoryear-style())[
-    ///   #print-bibliography(show-all: true, title: none, format-reference: format-reference(
-    ///     // begin
-    ///     additional-fields: ("award",)
-    ///     // end
-    ///   ))
-    ///   #print-bibliography(show-all: true, title: none, format-reference: format-reference(
-    ///     // begin
-    ///     additional-fields: ((reference, options) =>
-    ///        ifdef(reference, "award", (:), award => [*#award*]),)
-    ///     // end
-    ///   ))
-    /// ]
-    /// ```)
+    /// ```reference-example
+    /// additional-fields: ("award",)
+    /// ```
+    ///
+    /// ```reference-example
+    /// additional-fields: ((reference, options) =>
+    ///    ifdef(reference, "award", (:), award => [*#award*]),)
+    /// ```
     ///
     /// -> array | none
     additional-fields: none,

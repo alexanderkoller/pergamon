@@ -137,17 +137,10 @@
 ///
 /// For example, to print the family name first:
 ///
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// #{
-///   let name-parts = (given: "Emily M.", family: "Bender")
-///   // begin
-///   let parsed-format = parse-name-format("{family}, {given}")
-///   format-name(name-parts, "author", parsed-format)
-///   // end
-/// }
-/// ```)
+/// ```name-example
+/// let parsed-format = parse-name-format("{family}, {given}")
+/// format-name(name-parts, "author", parsed-format)
+/// ```
 /// ] // llm-content
 ///
 /// -> dictionary
@@ -278,16 +271,10 @@
 /// Formats one name using the same format strings as `name-format`
 /// in @format-reference. For example, to print “Bender, Emily M.”:
 ///
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// #{
-///   // begin
-///   let name = (given: "Emily M.", family: "Bender")
-///   format-name-formatstr(name, format: "{family}, {given}")
-///   // end
-/// }
-/// ```)
+/// ```name-example
+/// let name = (given: "Emily M.", family: "Bender")
+/// format-name-formatstr(name, format: "{family}, {given}")
+/// ```
 ///
 /// To reuse a format for several names, see @parse-name-format and @format-name.
 /// ] // llm-content

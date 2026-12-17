@@ -39,17 +39,9 @@
 /// Parses #bibtex references and makes them available to #bibtypst.
 /// Due to architectural limitations in Typst, #bibtypst cannot read
 /// #bibtex from a file. You will therefore typically call `read` yourself, like this:
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// // begin
+/// ```resource-example
 /// #add-bib-resource(read("bibliography.bib"))
-/// // end
-/// #refsection(style: authoryear-style())[
-///   #cite("bender20:_climb_nlu")
-///   #print-bibliography()
-/// ]
-/// ```)
+/// ```
 ///
 /// You can call `add-bib-resource` multiple times, and this will add
 /// the contents of multiple bib files. By default, duplicate bibliography
@@ -72,18 +64,9 @@
     /// For instance, this value of `filter` for @print-bibliography will only
     /// show the references that were assigned the source id `other.bib`:
     ///
-    /// #example(
-    /// ```typ
-    /// #import "lib.typ": *
-    /// #add-bib-resource(read("bibliography.bib"), source-id: "other.bib")
-    /// #refsection(style: authoryear-style())[
-    ///   #print-bibliography(show-all: true,
-    ///     // begin
-    ///     filter: reference => reference.fields.at("source-id", default: none) == "other.bib"
-    ///     // end
-    ///   )
-    /// ]
-    /// ```)
+    /// ```filter-example
+    /// filter: reference => reference.fields.at("source-id", default: none) == "other.bib"
+    /// ```
     ///
     /// -> str | none
     source-id: none,
@@ -268,11 +251,7 @@
 /// A typical example is the following show rule, which colors references to my own publications
 /// green and all others blue.
 ///
-/// #example(
-/// ```typ
-/// #import "lib.typ": *
-/// #add-bib-resource(read("bibliography.bib"))
-/// // begin
+/// ```link-example
 /// #show link: it => if-citation(it, value => {
 ///    if "Koller" in family-names(value.reference.parsed.author) {
 ///      set text(fill: green)
@@ -281,12 +260,7 @@
 ///      set text(fill: blue)
 ///      it
 ///  }})
-/// // end
-/// #refsection(style: authoryear-style())[
-///   #cite("bender20:_climb_nlu")
-///   #print-bibliography()
-/// ]
-/// ```)
+/// ```
 ///
 /// -> content
 #let if-citation(

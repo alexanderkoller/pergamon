@@ -1,4 +1,4 @@
-#import "@local/tapa:0.1.0" as tapa: api, code, preview, split-example
+#import "@local/tapa:0.1.0" as tapa: api, code, preview
 #import "@preview/tidy:0.4.3"
 
 #let pkg = toml("../typst.toml").package
@@ -64,56 +64,141 @@
   tidy.parse-module(source, scope: scope), show-outline: false, ..options,
 )
 
-/// Supply the editable bibliography for a complete example program.
-/// -> content
-#let example(source, bib: "", show-bib: false) = {
-  let program = source.text.replace(regex("(?m)^#import \"lib.typ\""), "#import " + repr(example-import))
-  tapa.example(program, files: ("bibliography.bib": bib),
-    display: if show-bib { "bibliography.bib" })
-}
-
 /// Enable the shared example fences in the guide and Tidy descriptions.
 /// -> content
-#let examples(bib, collection, body) = {
+#let examples(bib, collection, body, article: "") = {
   // Cancel the outer fence’s 0.8em scaling before Tapa creates another raw block.
-  let listing(name, ..options) = body => {
+  let listing(name, library: example-import, ..options) = body => {
     show raw.where(lang: name, block: true): set text(size: 1.25em)
-    tapa.define-example(name, library: example-import, preview: false, ..options)(body)
+    tapa.define-example(name, library: library, preview: false, ..options)(body)
   }
+  let sample = ("bibliography.bib": bib)
+  let all-entries = ("bibliography.bib": collection)
   let document = ```typ
     #add-bib-resource(read("bibliography.bib"))
     // example
     ```
-  show: listing("document-example", files: ("bibliography.bib": bib), template: document)
-  show: listing(
-    "citation-example",
-    files: ("bibliography.bib": bib),
-    template: ```typ
-      #add-bib-resource(read("bibliography.bib"))
-      #refsection(style: authoryear-style())[
+  show: listing("program-example", library: none, files: sample)
+  show: listing("setup-example", files: sample)
+  show: listing("document-example", files: sample, template: document)
+  show: listing("collection-example", files: all-entries, template: document)
+  show: listing("resource-example", files: sample, template: ```typ
+    // example
+    #refsection(style: authoryear-style())[
+      #cite("bender20:_climb_nlu")
+      #print-bibliography()
+    ]
+    ```)
+  show: listing("citation-example", files: sample, template: ```typ
+    #add-bib-resource(read("bibliography.bib"))
+    #refsection(style: authoryear-style())[
+      // example
+      #print-bibliography()
+    ]
+    ```)
+  show: listing("bibliography-example", files: all-entries, template: ```typ
+    #add-bib-resource(read("bibliography.bib"))
+    #refsection(style: authoryear-style())[
+      // example
+    ]
+    ```)
+  show: listing("cited-example", files: sample, template: ```typ
+    #add-bib-resource(read("bibliography.bib"))
+    #refsection(style: authoryear-style())[
+      #cite("bender20:_climb_nlu")
+      // example
+    ]
+    ```)
+  show: listing("numeric-example", files: sample, template: ```typ
+    #add-bib-resource(read("bibliography.bib"))
+    #refsection(style: numeric-style())[
+      #cite("bender20:_climb_nlu")
+      // example
+    ]
+    ```)
+  show: listing("indent-example", files: all-entries, template: ```typ
+    #add-bib-resource(read("bibliography.bib"))
+    #refsection(style: numeric-style())[
+      #cite("bender20:_climb_nlu", "atlas", "maps")
+      // example
+    ]
+    ```)
+  show: listing("style-example", files: sample, template: ```typ
+    #add-bib-resource(read("bibliography.bib"))
+    // example
+    #refsection(style: style)[
+      #citet("bender20:_climb_nlu")
+      #print-bibliography()
+    ]
+    ```)
+  show: listing("link-example", files: all-entries, template: ```typ
+    #add-bib-resource(read("bibliography.bib"))
+    // example
+    #refsection(style: authoryear-style())[
+      #cite("bender20:_climb_nlu") and #cite("maps")
+      #print-bibliography()
+    ]
+    ```)
+  let formatter = ```typ
+    #add-bib-resource(read("bibliography.bib"))
+    #let custom = (
+      // example
+    )
+    #refsection(style: authoryear-style())[
+      #print-bibliography(show-all: true, format-reference: custom)
+    ]
+    ```
+  show: listing("formatter-example", files: sample, template: formatter)
+  show: listing("article-example", files: ("bibliography.bib": article), template: formatter)
+  show: listing("shorthand-example", lang: "bibtex", file: "bibliography.bib", template: ```typ
+    #add-bib-resource(read("bibliography.bib"))
+    #refsection(style: numeric-style())[
+      #cite("cms")
+      #print-bibliography()
+    ]
+    ```)
+
+  // API examples supply only the argument or expression being explained.
+  show: listing("filter-example", files: sample, template: ```typ
+    #add-bib-resource(read("bibliography.bib"), source-id: "other.bib")
+    #refsection(style: authoryear-style())[
+      #print-bibliography(show-all: true,
         // example
-        #print-bibliography()
-      ]
-      ```,
-  )
-  show: listing(
-    "bibliography-example",
-    files: ("bibliography.bib": collection),
-    template: ```typ
-      #add-bib-resource(read("bibliography.bib"))
-      #refsection(style: authoryear-style())[
+      )
+    ]
+    ```)
+  let reference = ```typ
+    #add-bib-resource(read("bibliography.bib"))
+    #refsection(style: authoryear-style())[
+      #print-bibliography(show-all: true, title: none, format-reference: format-reference(
         // example
-      ]
-      ```,
-  )
-  show: listing(
-    "date-example",
-    template: ```typ
-      #{
-        let options = (suppressed-fields: (), bibstring: (march: "March", nodate: "n.d."))
-        // example
-      }
-      ```,
-  )
+      ))
+    ]
+    ```
+  show: listing("reference-example", template: reference, files: sample)
+  show: listing("url-date-example", template: reference, files: ("bibliography.bib":
+    `@online{demo, title={Example}, url={https://example.org}, urldate={2024-03-14}}`))
+  show: listing("name-example", template: ```typ
+    #{
+      let name-parts = (given: "Emily M.", family: "Bender")
+      // example
+    }
+    ```)
+  show: listing("date-example", template: ```typ
+    #{
+      let options = (suppressed-fields: (), bibstring: (march: "March", nodate: "n.d."))
+      // example
+    }
+    ```)
+  show: listing("date-range-example", template: ```typ
+    #{
+      let options = (suppressed-fields: ())
+      let reference = (parsed: (date: (
+        kind: "between", start: (year: 1991), end: (year: 2018),
+        approximate: false, uncertain: false,
+      )))
+      // example
+    }
+    ```)
   body
 }
