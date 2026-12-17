@@ -386,6 +386,12 @@ figure svg, .render img {
   height: auto;
   padding: 24px;
 }
+/* Typst's html.frame sets both dimensions inline in em. Size the outer
+   preview from its container and let the viewBox determine its height. */
+figure :is(.preview-wide, .preview-narrow) > svg {
+  width: 100% !important;
+  height: auto !important;
+}
 figcaption {
   font-size: 13px;
   color: #536361;

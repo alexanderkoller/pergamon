@@ -648,12 +648,10 @@ You can use a different style in each refsection. If you omit the `style` or `fo
 Each entry that is rendered in the bibliography is a regular Typst paragraph.
 Use `set par` to style these paragraphs.
 
-#llm-content[
 ```indent-example
 #set par(hanging-indent: 1em, spacing: 0.5em)
 #print-bibliography()
 ```
-]
 
 For numbered or alphabetic entries, #pergamon reserves enough space for
 the widest label. Use `label-width` to set a fixed width and `label-sep`
@@ -691,9 +689,7 @@ format-reference(
 )
 ```
 
-#llm-content[
 #example-author
-]
 
 #bibliography-figure(
   authoryear-style(),
@@ -709,7 +705,6 @@ Another effect that can be achieved by overriding field formatters is to change 
 presentation of the volume and number of the journal in which an article appears. Here's how
 the default presentation "VOL.NUM" can be replaced with "vol. VOL, no. NUM":
 
-#llm-content[
 ```article-example
 format-reference(
   volume-number-separator: ", ",
@@ -732,7 +727,6 @@ format-reference(
   )
 )
 ```
-]
 
 Note that this implementation makes use of the `dffmt` argument, which receives the
 default implementation of the field formatters for volume and number, respectively, so
