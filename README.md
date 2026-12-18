@@ -70,4 +70,3 @@ here's [the PDF it generates](example.pdf).
 ## Documentation
 
 The [online guide](https://alexanderkoller.github.io/pergamon/0.9.0/) includes interactive examples and an API reference.
-The website and PDF share one source file, `pergamon.typ`. See [Building the manual with Tapa](https://github.com/alexanderkoller/pergamon/blob/a132d3e4e1e514612fa0db27a83b514a46c79244/docs/README.md) to preview changes locally.
