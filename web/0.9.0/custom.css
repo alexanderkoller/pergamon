@@ -1,0 +1,9 @@
+@media (max-width: 550px) {
+  .site-header .pdf-link { display: none; }
+}
+
+/* On narrow API pages keep the guide link and make room for the builder. */
+@media (max-width: 440px) {
+  .site-header:has(.api-link[aria-current="page"]) .brand { display: none; }
+  .site-header .header-inner > a.builder-link { display: inline; }
+}

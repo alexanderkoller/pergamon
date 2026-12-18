@@ -1248,7 +1248,7 @@ to parse #bibtex files, and that crate requires the syntax variant.
 
 = Changelog
 
-==== Changes in 0.9.0 (unreleased)
+==== Changes in 0.9.0 (2026-12-18)
 Version 0.9.0 is a huge update that introduces several breaking changes. Follow the
 #link("https://github.com/alexanderkoller/pergamon/blob/main/docs/MIGRATION-0.9.0.md")[migration guide] to update your styles and documents.
 

@@ -8,7 +8,7 @@ Pergamon can be configured to use different styles for typesetting
 references and citations; unlike it, these styles are all defined through
 Typst code, rather than CSL. 
 
-Read the [online user guide](https://alexanderkoller.github.io/pergamon/).
+Read the [online user guide](https://alexanderkoller.github.io/pergamon/0.9.0/).
 See a somewhat complex example: [Typst](example.typ), [PDF](example.pdf).
 
 Pergamon has a number of advantages over the builtin Typst bibliographies:
@@ -40,7 +40,7 @@ Its library was second only to the Library of Alexandria around 200 BC.
 The following piece of code typesets a bibliography using Pergamon.
 
 ```typ
-#import "@preview/pergamon:0.8.0": *
+#import "@preview/pergamon:0.9.0": *
 
 #add-bib-resource("
 @inproceedings{bender20:_climb_nlu,
@@ -69,5 +69,5 @@ here's [the PDF it generates](example.pdf).
 
 ## Documentation
 
-The [online guide](https://alexanderkoller.github.io/pergamon/) includes interactive examples and an API reference.
-The website and PDF share one source file, `pergamon.typ`. See [Building the manual with Tapa](https://github.com/alexanderkoller/pergamon/blob/main/docs/README.md) to preview changes locally.
+The [online guide](https://alexanderkoller.github.io/pergamon/0.9.0/) includes interactive examples and an API reference.
+The website and PDF share one source file, `pergamon.typ`. See [Building the manual with Tapa](https://github.com/alexanderkoller/pergamon/blob/a132d3e4e1e514612fa0db27a83b514a46c79244/docs/README.md) to preview changes locally.

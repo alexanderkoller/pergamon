@@ -1,0 +1,494 @@
+[
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        1,
+        10
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n\n#add-bib-resource(read(\"bibliography.bib\"))\n\n#refsection(style: numeric-style())[\n  ... some text here ...\n  #cite(\"bender20:_climb_nlu\")\n\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        3,
+        6
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(format-citation: format-citation-numeric())[\n  ... some text here ... #cite(\"bender20:_climb_nlu\")\n  #print-bibliography(format-reference: format-reference())\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        5,
+        10
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: numeric-style())[\n  #cite(\"bender20:_climb_nlu\")\n  #print-bibliography(\n    format-reference: format-reference(\n      print-date-after-authors: true,\n      format-quotes: it => it\n    ),\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        3,
+        5
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#let style = authoryear-style(\n  citation: (format-parens: nn(it => [[#it]])),\n)\n#refsection(style: style)[\n  #citet(\"bender20:_climb_nlu\")\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        4,
+        4
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #cite(\"bender20:_climb_nlu\", form: \"t\")\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        4,
+        4
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #cite(\"bender20:_climb_nlu\", prefix: \"see\", suffix: \"p. 3\")\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        5,
+        18
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #cite(\"bender20:_climb_nlu\")\n  #let dev = pergamon-dev\n\n  #print-bibliography(\n    format-reference: format-reference(\n      print-date-after-authors: true,\n      format-functions: (\n        \"maybe-with-date\": (reference, options) => {\n          name => {\n            periods(name, (dev.date-with-extradate)(reference, options))\n          }\n        },\n      ),\n    ),\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        3,
+        8
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(format-citation: format-citation-numeric())[\n  #print-bibliography(\n    format-reference: ref => ref.fields.title,\n    show-all: true\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        3,
+        15
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#let style = numeric-style(\n  reference: (\n    print-date-after-authors: true,\n    format-quotes: it => it\n  )\n)\n\n#refsection(style: style)[\n  ... some text here ...\n  #cite(\"bender20:_climb_nlu\")\n\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        2,
+        6
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#show: refsection.with(style: numeric-style())\n\n#add-bib-resource(read(\"bibliography.bib\"))\n#cite(\"bender20:_climb_nlu\")\n#print-bibliography()",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        3,
+        18
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: numeric-style())[\n  #cite(\"bender20:_climb_nlu\")\n  #print-bibliography()\n]\n#line(length: 100%)\n\n#refsection(style: authoryear-style())[\n  #cite(\"bender20:_climb_nlu\")\n  #print-bibliography()\n]\n#line(length: 100%)\n\n#refsection()[\n  #cite(\"bender20:_climb_nlu\")\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        5,
+        6
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: numeric-style())[\n  #cite(\"bender20:_climb_nlu\", \"atlas\", \"maps\")\n  #set par(hanging-indent: 1em, spacing: 0.5em)\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        4,
+        16
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#let custom = (\n  format-reference(\n    format-fields: (\n      \"author\": (dffmt, value, reference, field, options, style) => {\n        let formatted-names = value.map(d => {\n          let highlighted = (d.family == \"Koller\")\n          let name = format-name(d, field, options.name-format)\n          if highlighted { strong(name) } else { name }\n        })\n\n        concatenate-names(formatted-names, maxnames: 999)\n      }\n    )\n  )\n)\n#refsection(style: authoryear-style())[\n  #print-bibliography(show-all: true, format-reference: custom)\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}"
+    },
+    "focus": [
+      [
+        4,
+        23
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#let custom = (\n  format-reference(\n    volume-number-separator: \", \",\n    format-fields: (\n      \"volume\": (dffmt, value, reference, field, options, style) => {\n        if reference.entry_type == \"article\" {\n          [vol. #value]\n        } else {\n          dffmt(value, reference, field, options, style)\n        }\n      },\n\n      \"number\": (dffmt, value, reference, field, options, style) => {\n        if reference.entry_type == \"article\" {\n          [no. #value]\n        } else {\n          dffmt(value, reference, field, options, style)\n        }\n      },\n    )\n  )\n)\n#refsection(style: authoryear-style())[\n  #print-bibliography(show-all: true, format-reference: custom)\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        4,
+        4
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #print-bibliography(show-all: true, sorting: \"nyt\")\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        3,
+        6
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#show link: it => if-citation(it, value => {\n  set text(fill: blue)\n  it\n})\n#refsection(style: authoryear-style())[\n  #cite(\"bender20:_climb_nlu\") and #cite(\"maps\")\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        3,
+        10
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#show link: it => if-citation(it, value => {\n  if \"Koller\" in family-names(value.reference.parsed.author) {\n    set text(fill: green)\n    it\n  } else {\n    set text(fill: blue)\n    it\n}})\n#refsection(style: authoryear-style())[\n  #cite(\"bender20:_climb_nlu\") and #cite(\"maps\")\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        4,
+        7
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #print-bibliography(\n    format-reference: format-reference(),\n    show-all: true\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        4,
+        8
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #print-bibliography(\n    format-reference: format-reference(),\n    show-all: true,\n    filter: reference => reference.entry_type == \"article\"\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": "bibliography.bib",
+    "files": {
+      "bibliography.bib": "@manual{cms, title={The Chicago Manual of Style},\n  date={2003}, shorthand={CMS}}"
+    },
+    "focus": [
+      [
+        1,
+        6
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: numeric-style())[\n  #cite(\"cms\")\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        3,
+        12
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#let cv = numeric-style(reference: (eval-mode: none))\n#refsection(style: cv)[\n  #print-bibliography(title: [Journal articles],\n    show-all: true,\n    filter: r => r.entry_type == \"article\")\n  #print-bibliography(title: [Conference papers],\n    show-all: true,\n    resume-after: auto,\n    filter: r => r.entry_type == \"inproceedings\")\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        5,
+        12
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #cite(\"bender20:_climb_nlu\")\n  #let star = text(size: 1.25em, fill: rgb(\"#d48b00\"))[#sym.star.filled]\n  #print-bibliography(\n    highlight: (rendered, reference) => {\n      if \"highlight\" in reference.fields.at(\"keywords\", default: \"\") {\n        [#star #rendered]\n      } else { rendered }\n    },\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        2,
+        2
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #cite(\"bender20:_climb_nlu\")\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        5,
+        5
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"), source-id: \"other.bib\")\n#refsection(style: authoryear-style())[\n  #print-bibliography(show-all: true,\n    filter: reference => reference.fields.at(\"source-id\", default: none) == \"other.bib\"\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        3,
+        9
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#add-category(\"highlighted\", \"atlas\", \"maps\")\n#refsection(style: authoryear-style())[\n  #print-bibliography(\n    show-all: true,\n    filter: ref => has-category(ref, \"highlighted\"),\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        3,
+        10
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#show link: it => if-citation(it, value => {\n   if \"Koller\" in family-names(value.reference.parsed.author) {\n     set text(fill: green)\n     it\n   } else {\n     set text(fill: blue)\n     it\n }})\n#refsection(style: authoryear-style())[\n  #cite(\"bender20:_climb_nlu\") and #cite(\"maps\")\n  #print-bibliography()\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@online{demo, title={Example}, url={https://example.org}, urldate={2024-03-14}}"
+    },
+    "focus": [
+      [
+        5,
+        11
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #print-bibliography(show-all: true, title: none, format-reference: format-reference(\n    format-date: (date, reference, field-name, options) => {\n      if field-name == \"urldate\" {\n        \"accessed \" + str(date.start.year)\n      } else {\n        default-format-date(date, reference, field-name, options)\n      }\n    }\n  ))\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        5,
+        5
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #print-bibliography(show-all: true, title: none, format-reference: format-reference(\n    additional-fields: (\"award\",)\n  ))\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}"
+    },
+    "focus": [
+      [
+        5,
+        6
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#refsection(style: authoryear-style())[\n  #print-bibliography(show-all: true, title: none, format-reference: format-reference(\n    additional-fields: ((reference, options) =>\n       ifdef(reference, \"award\", (:), award => [*#award*]),)\n  ))\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {
+      "bibliography.bib": "@InProceedings{bender20:_climb_nlu,\n  author = \t {Emily M. Bender and Alexander Koller},\n  keywords = {highlighted, pi},  \n  title = \t {Climbing towards {NLU}:\n On Meaning, Form, and Understanding in the Age of Data},\n  award = {Best theme paper},\n  booktitle = {Proceedings of the 58th Annual Meeting of the\n                  Association for Computational Linguistics (ACL)},\n  doi={10.18653/v1/2020.acl-main.463},\n  year = \t 2020}\n\n@article{atlas,\n  author = {Mira Bell}, year = {2022},\n  title = {Reading the city}, journal = {Urban Studies},\n  volume = {18}, number = {2}, pages = {41--58}\n}\n\n@book{maps,\n  author = {Kai Chen}, year = {2018},\n  title = {Maps of Memory}, publisher = {Meridian Press}\n}"
+    },
+    "focus": [
+      [
+        3,
+        16
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#add-bib-resource(read(\"bibliography.bib\"))\n#let style = format-citation-numeric()\n#let custom = style + (\n  global-label-generator: style.global-label-generator.with(\n    format-string: \"J{:02}\"\n  ),\n)\n#refsection(format-citation: custom)[\n  #print-bibliography(\n    title: [Journal articles],\n    format-reference: format-reference(),\n    show-all: true,\n    filter: r => r.entry_type == \"article\",\n  )\n]",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {},
+    "focus": [
+      [
+        4,
+        5
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#{\n  let name-parts = (given: \"Emily M.\", family: \"Bender\")\n  let parsed-format = parse-name-format(\"{family}, {given}\")\n  format-name(name-parts, \"author\", parsed-format)\n}",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {},
+    "focus": [
+      [
+        4,
+        6
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  let start = (year: -31, month: 7)\n  default-format-date-era(start.year, \"origdate\", options)\n  // 32 BCE\n}",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {},
+    "focus": [
+      [
+        4,
+        6
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  let start = (year: -31, month: 7)\n  default-format-calendar-date(start, \"origdate\", options, \"iso\")\n  // -0031-07\n}",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {},
+    "focus": [
+      [
+        4,
+        8
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  let meeting = (year: 2024, month: 3, day: 14,\n    time: (hour: 9, minute: 5, second: 0))\n  let opts = options + (show-date-times: true)\n  default-format-datetime(meeting, \"date\", opts)\n  // 14 March 2024 09:05\n}",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {},
+    "focus": [
+      [
+        4,
+        7
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: (), bibstring: (march: \"March\", nodate: \"n.d.\"))\n  let first = (year: 1991)\n  let last = (year: 2018)\n  default-format-date-range(first, last, \"date\", options)\n  // 1991–2018\n}",
+    "preview": false
+  },
+  {
+    "display": null,
+    "files": {},
+    "focus": [
+      [
+        8,
+        10
+      ]
+    ],
+    "main": "#import \"lib.typ\": *\n#{\n  let options = (suppressed-fields: ())\n  let reference = (parsed: (date: (\n    kind: \"between\", start: (year: 1991), end: (year: 2018),\n    approximate: false, uncertain: false,\n  )))\n  let date = reference.parsed.date\n  default-format-date(date, reference, \"date\", options)\n  // 1991–2018\n}",
+    "preview": false
+  }
+]

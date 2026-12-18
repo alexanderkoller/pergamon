@@ -2,7 +2,7 @@
 // #show: layout-limiter.with(max-iterations: 3)
 
 
-// #import "@preview/pergamon:0.8.0": *
+// #import "@preview/pergamon:0.9.0": *
 #import "lib.typ": *
 
 // In this example document, we are putting the whole bibliography source
